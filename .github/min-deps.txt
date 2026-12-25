@@ -1,0 +1,7 @@
+# The oldest dependency versions CI tests (Python 3.10): the floors declared
+# in the packages' pyproject.toml.  Used as a pip constraints file (-c).
+numpy==1.23.5
+scipy==1.10.1
+scikit-learn==1.4.2
+joblib==1.2.0
+threadpoolctl==3.1.0

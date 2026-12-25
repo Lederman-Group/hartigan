@@ -1,0 +1,285 @@
+# Tests of every pull request and push to main.  The packages are always built
+# from source together: they depend on each other (hartigan -> hartigan-wong,
+# the test extras -> hartigan-testkit) at versions that need not be on PyPI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_COLOR: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_PROGRESS_BAR: "off"
+  # short summary of failures and errors at the end of every pytest run
+  PYTEST_ADDOPTS: "-rfE -p no:cacheprovider"
+  # the golden tests fail instead of skipping when the R fixtures are missing
+  HK_REQUIRE_FIXTURES: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # pinned: a new ruff release can add rules; bump deliberately
+      - run: python -m pip install ruff==0.17.8 cffconvert
+      - run: ruff check --output-format=github .
+      - run: ruff format --check .
+      - name: Validate CITATION.cff
+        run: cffconvert --validate -i CITATION.cff
+
+  test:
+    name: test ${{ matrix.os }} py${{ matrix.python }}${{ matrix.deps != 'default' && format(' ({0} deps)', matrix.deps) || '' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    # pre-release dependencies are an early warning, not a merge blocker
+    continue-on-error: ${{ matrix.deps == 'pre-release' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        deps: [default]
+        include:
+          - { os: ubuntu-latest, python: "3.10", deps: minimum }
+          - { os: ubuntu-latest, python: "3.14", deps: pre-release }
+          - { os: ubuntu-24.04-arm, python: "3.12", deps: default }
+          - { os: macos-latest, python: "3.10", deps: default } # arm64
+          - { os: macos-latest, python: "3.14", deps: default }
+          - { os: macos-15-intel, python: "3.12", deps: default } # x86_64
+          - { os: windows-latest, python: "3.10", deps: default }
+          - { os: windows-latest, python: "3.14", deps: default }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and install the packages
+        id: install
+        env:
+          DEPS: ${{ matrix.deps }}
+        run: |
+          case "$DEPS" in
+            minimum) args=(-c .github/min-deps.txt) ;;
+            pre-release) args=(--pre --upgrade) ;;
+            *) args=() ;;
+          esac
+          python -m pip install "${args[@]}" \
+            ./packages/hartigan-wong "./packages/hartigan[test]" ./packages/hartigan-testkit
+          python -m pip list
+          python -c "import hartigan, pprint; pprint.pprint(hartigan.show_config())"
+      # every suite runs even if an earlier one failed: a new platform shows
+      # all its failures in one run
+      - name: hartigan-wong tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest packages/hartigan-wong/tests -m "not slow"
+      - name: hartigan tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest packages/hartigan/tests -m "not slow"
+      - name: hartigan-testkit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest packages/hartigan-testkit/tests
+      - name: conformance suite, hartigan-wong
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest --pyargs hartigan_testkit.tests --hk-impl "hartigan_wong.*"
+      - name: conformance suite, hartigan
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python -m pytest --pyargs hartigan_testkit.tests --hk-impl "hartigan.*"
+      # pure-NumPy reference and scikit-learn's Lloyd (~5 min): two Linux runs
+      - name: conformance suite, the testkit's reference adapters
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.os == 'ubuntu-latest' && (matrix.python == '3.12' || matrix.deps == 'minimum') }}
+        run: python -m pytest --pyargs hartigan_testkit.tests --hk-impl "reference.*,sklearn.*"
+
+  slow:
+    name: slow tests (incl. check_estimator, packaging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # the packaging tests build the packages without isolation
+      - run: |
+          python -m pip install build meson-python meson ninja Cython numpy \
+            ./packages/hartigan-wong "./packages/hartigan[test]" ./packages/hartigan-testkit
+      - name: hartigan-wong slow tests
+        run: python -m pytest packages/hartigan-wong/tests -m slow
+      - name: hartigan slow tests
+        if: ${{ !cancelled() }}
+        run: python -m pytest packages/hartigan/tests -m slow
+
+  concurrency:
+    name: concurrency checks (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # zig: compile checks of the Windows / macOS branches.  GenMC (model
+      # checking) needs an LLVM build and is not installed: run_checks.sh
+      # prints "SKIP genmc"; run it locally (see run_checks.sh).
+      - run: |
+          python -m pip install ziglang meson-python meson ninja Cython numpy \
+            ./packages/hartigan-wong "./packages/hartigan[test]" ./packages/hartigan-testkit
+          echo "ZIG=$(python -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent / "zig")')" >> "$GITHUB_ENV"
+      # ThreadSanitizer fails on the runners' default 32-bit mmap randomisation
+      - run: sudo sysctl -w vm.mmap_rnd_bits=28
+      - name: misuse, stress, fork, TSan, cross (run_checks.sh all)
+        run: bash packages/hartigan/tools/concurrency/run_checks.sh all "$RUNNER_TEMP/checks"
+      - name: package with the team-protocol checks
+        if: ${{ !cancelled() }}
+        run: bash packages/hartigan/tools/concurrency/run_checks.sh package_debug "$RUNNER_TEMP/debug"
+      - name: package with the condition-variable waits
+        if: ${{ !cancelled() }}
+        run: bash packages/hartigan/tools/concurrency/run_checks.sh package_condvar "$RUNNER_TEMP/condvar"
+      - name: Upload the logs of failed checks
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: concurrency-logs
+          path: |
+            ${{ runner.temp }}/*/*.log
+            ${{ runner.temp }}/*/*.txt
+
+  live-r:
+    name: live comparison with R
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTEST_ADDOPTS: "-rfEs -p no:cacheprovider" # also list skips: R must not be skipped
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - name: Install jsonlite
+        run: |
+          Rscript -e 'install.packages("jsonlite")' -e 'library(jsonlite); cat(R.version.string, "\n")'
+          echo "HK_RSCRIPT=$(command -v Rscript)" >> "$GITHUB_ENV"
+      - run: python -m pip install ./packages/hartigan-wong "./packages/hartigan[test]" ./packages/hartigan-testkit
+      - name: hartigan-wong tests, including those against live R
+        run: python -m pytest packages/hartigan-wong/tests
+      - name: R against its own fixtures (conformance suite, r.* adapters)
+        if: ${{ !cancelled() }}
+        run: python -m pytest --pyargs hartigan_testkit.tests --hk-impl "r.*"
+
+  gpu-plugin:
+    name: hartigan-gpu on CPU PyTorch ${{ matrix.torch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        torch: ["2.6.0", latest] # the declared floor and the newest release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # CUDA tests skip without a device; the PyTorch kernels run on the CPU
+      - env:
+          TORCH: ${{ matrix.torch }}
+        run: |
+          spec=torch; [ "$TORCH" = latest ] || spec="torch==$TORCH"
+          python -m pip install "$spec" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ./packages/hartigan-wong "./packages/hartigan[test]" \
+            "./packages/hartigan-gpu[test]" ./packages/hartigan-testkit
+      - run: python -m pytest packages/hartigan-gpu/tests
+      - name: hartigan's backend tests with the plug-in installed
+        if: ${{ !cancelled() }}
+        run: python -m pytest packages/hartigan/tests/test_backends.py
+
+  # The Triton kernels through Triton's CPU interpreter (the CPU PyTorch wheels
+  # ship no Triton).  Triton 3.7-3.8: the interpreter versions that run our
+  # kernels (older ones fail with NumPy >= 2.4, 3.9 rejects scalar load masks).
+  gpu-triton-interpreter:
+    name: hartigan-gpu Triton kernels (CPU interpreter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "triton>=3.7,<3.9" ./packages/hartigan-wong \
+            "./packages/hartigan[test]" "./packages/hartigan-gpu[test]" ./packages/hartigan-testkit
+      - run: python -m pytest packages/hartigan-gpu/tests -k "interpreted or tuning" -rfE
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install ./packages/hartigan-wong "./packages/hartigan[test,docs]" \
+            ./packages/hartigan-testkit
+      - name: docs tests (tables, examples and shared texts agree with the code)
+        run: |
+          python -m pytest packages/hartigan/tests/test_docs.py
+          python -m pytest packages/hartigan-wong/tests/test_docs.py
+      - name: mkdocs build --strict
+        if: ${{ !cancelled() }}
+        working-directory: packages/hartigan
+        run: mkdocs build --strict --site-dir "$RUNNER_TEMP/site"
+
+  sdist:
+    name: sdists build, install and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build the sdists
+        run: |
+          python -m pip install build twine
+          for p in hartigan-wong hartigan hartigan-gpu hartigan-testkit; do
+            python -m build --sdist --outdir dist "packages/$p"
+          done
+          python -m twine check --strict dist/*
+      # Install from the sdists only, then run the tests shipped in them away
+      # from the checkout: catches files missing from an sdist (headers, .pxi,
+      # meson files, the testkit's fixtures, test helpers).
+      - name: Install every package from its sdist into a fresh venv
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install dist/*.tar.gz pytest hypothesis scipy threadpoolctl
+          mkdir "$RUNNER_TEMP/src"
+          for f in dist/*.tar.gz; do tar -xzf "$f" -C "$RUNNER_TEMP/src"; done
+      - name: Run the tests of the unpacked sdists
+        working-directory: ${{ runner.temp }}/src
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -m pytest hartigan_wong-*/tests -m "not slow"
+          "$py" -m pytest hartigan_testkit-*/tests
+          "$py" -m pytest hartigan-0*/tests -m "not slow"
+          "$py" -m pytest --pyargs hartigan_testkit.tests --hk-impl "hartigan.*,hartigan_wong.*" -m hk_oracle

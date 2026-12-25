@@ -1,0 +1,118 @@
+[build-system]
+build-backend = "mesonpy"
+requires = ["meson-python>=0.15", "Cython>=3.0.8", "numpy>=2.0"]
+
+# Windows: build with Microsoft's compiler even when a MinGW gcc is on PATH
+# (a gcc build needs MinGW's runtime DLLs, which Python does not load).
+# Meson ignores --vsenv on other platforms.
+[tool.meson-python.args]
+setup = ["--vsenv"]
+
+[project]
+name = "hartigan"
+version = "0.1.0a1"
+description = "Exact Hartigan-type k-means (sequential, Hartigan-Wong, multithreaded mini-batch, Smartigan) with a scikit-learn compatible API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Roy R. Lederman" }]
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.23", "scikit-learn>=1.4", "scipy>=1.10.1", "joblib>=1.2", "threadpoolctl>=3.1",
+  "hartigan-wong>=0.1.0a1,<0.2",
+]
+keywords = ["k-means", "clustering", "hartigan", "hartigan-wong", "scikit-learn"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Cython",
+  "Programming Language :: C",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7", "hypothesis>=6", "scipy", "threadpoolctl", "hartigan-testkit"]
+docs = ["mkdocs-material", "mkdocstrings[python]"]
+cuda = ["hartigan-gpu[cuda]>=0.1.0a1"]  # the CUDA backend (plug-in package)
+dev = ["hartigan[test,docs]", "ruff", "mypy", "build", "cibuildwheel", "twine"]
+
+[project.entry-points."hartigan_testkit.adapters"]
+hartigan = "hartigan._testkit_adapters:hartigan_testkit_adapters"
+
+[project.urls]
+Homepage = "https://github.com/lederman-group/hartigan"
+Source = "https://github.com/lederman-group/hartigan/tree/main/packages/hartigan"
+Issues = "https://github.com/lederman-group/hartigan/issues"
+Changelog = "https://github.com/lederman-group/hartigan/blob/main/packages/hartigan/CHANGELOG.md"
+
+[tool.pytest.ini_options]
+minversion = "7"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "slow: long-running tests (deselect with -m 'not slow')",
+]
+filterwarnings = ["error::DeprecationWarning:hartigan.*"]
+
+[tool.ruff]
+extend = "../../ruff.toml"
+src = ["src", "tests", "benchmarks", "tools"]
+
+[tool.ruff.lint]
+extend-select = ["PT"]
+extend-ignore = ["PT011"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hartigan"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018", "PT018", "RUF059", "RUF043", "RUF007"]
+"benchmarks/*" = ["E501", "E402"]
+"tools/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/hartigan"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+strict_optional = true
+
+# Run from the repository root: `cibuildwheel packages/hartigan`.  Every wheel
+# gets a fast subset (~1-2 min): estimator API, both golden sets, threads, ISA
+# variants, and the conformance suite's R-fixture and contract layers; the full
+# suites run in CI on every platform.
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux_i686 *-win32 *-manylinux_i686 pp*"
+before-test = "pip install {project}/packages/hartigan-wong {project}/packages/hartigan-testkit"
+test-requires = ["pytest", "hypothesis", "scipy", "threadpoolctl"]
+test-command = [
+  "pytest {package}/tests/test_estimator.py {package}/tests/test_hartigan_wong_golden.py {package}/tests/test_robust_hw_golden.py {package}/tests/test_threads.py {package}/tests/test_invariance.py -q -rfE -m \"not slow\" -p no:cacheprovider",
+  "pytest --pyargs hartigan_testkit.tests --hk-impl \"hartigan.*\" -m \"hk_oracle or hk_contract\" -q -rfE -p no:cacheprovider",
+]
+build-verbosity = 1
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+archs = ["x86_64", "aarch64"]
+
+[tool.cibuildwheel.macos]
+archs = ["x86_64", "arm64"]
+# no OpenMP runtime: the native thread pool uses pthreads and __ulock_wait /
+# os_sync_wait_on_address (the latter at run time on macOS >= 14.4)
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]

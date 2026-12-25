@@ -1,0 +1,14 @@
+# Shared ruff configuration of the repository.  Every package's pyproject.toml
+# extends it (`[tool.ruff] extend = "../../ruff.toml"`) and adds only its
+# first-party names, source roots and per-file exceptions.
+line-length = 100
+target-version = "py310"
+# fixtures: generated data and the scripts that record them
+extend-exclude = ["fixtures"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "NPY", "RUF"]
+ignore = ["E741", "RUF002", "RUF003"]
+
+[format]
+quote-style = "double"

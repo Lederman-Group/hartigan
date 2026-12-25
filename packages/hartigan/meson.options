@@ -1,0 +1,6 @@
+option('isa_variants', type: 'boolean', value: true,
+       description: 'also build x86-64-v3 / x86-64-v4 variants of the core (x86-64 only)')
+option('team_debug', type: 'boolean', value: false,
+       description: 'check the usage rules of the team protocol (_hk_team.h) at run time (debug/test builds)')
+option('sync_condvar', type: 'boolean', value: false,
+       description: 'use the portable condition-variable waits instead of futex / os_sync / WaitOnAddress (tests of the fallback)')

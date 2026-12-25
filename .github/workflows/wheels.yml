@@ -1,0 +1,151 @@
+# Distributions of one or all packages: cibuildwheel wheels (each tested with
+# the fast subset in its pyproject.toml [tool.cibuildwheel]) and the sdist of
+# hartigan-wong and hartigan; sdist and pure wheel of hartigan-gpu and
+# hartigan-testkit.  Uploaded as artifacts "dist-<package>-<kind>".
+# Runs manually, and on release tags through release.yml (workflow_call), so
+# a tag builds each distribution once.
+name: Wheels
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to build
+        type: choice
+        options: [all, hartigan-wong, hartigan, hartigan-gpu, hartigan-testkit]
+        default: all
+  workflow_call:
+    inputs:
+      package:
+        description: hartigan-wong, hartigan, hartigan-gpu, hartigan-testkit or all
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_COLOR: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  wheels:
+    name: ${{ matrix.package }} wheels ${{ matrix.os }}
+    if: contains(fromJSON('["all", "hartigan-wong", "hartigan"]'), inputs.package)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(inputs.package == 'all' && '["hartigan-wong", "hartigan"]' || format('["{0}"]', inputs.package)) }}
+        # manylinux x86_64 / aarch64, macOS x86_64 / arm64, Windows AMD64:
+        # every architecture on a native runner, so every wheel is tested
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+        with:
+          package-dir: packages/${{ matrix.package }}
+          output-dir: wheelhouse
+        env:
+          CIBW_ARCHS: native
+          CIBW_SKIP: "*-musllinux_*"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.package }}-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  musllinux:
+    name: ${{ matrix.package }} musllinux wheels ${{ matrix.os }} (experimental)
+    if: contains(fromJSON('["all", "hartigan-wong", "hartigan"]'), inputs.package)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    # optional platform: a failure here does not block a release
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(inputs.package == 'all' && '["hartigan-wong", "hartigan"]' || format('["{0}"]', inputs.package)) }}
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+        with:
+          package-dir: packages/${{ matrix.package }}
+          output-dir: wheelhouse
+        env:
+          CIBW_ARCHS: native
+          CIBW_SKIP: "*-manylinux_*"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.package }}-musllinux-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: ${{ matrix.package }} sdist
+    if: contains(fromJSON('["all", "hartigan-wong", "hartigan"]'), inputs.package)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: ${{ fromJSON(inputs.package == 'all' && '["hartigan-wong", "hartigan"]' || format('["{0}"]', inputs.package)) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install build twine
+          python -m build --sdist --outdir dist "packages/${{ matrix.package }}"
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.package }}-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  pure:
+    name: ${{ matrix.package }} sdist and wheel
+    if: contains(fromJSON('["all", "hartigan-gpu", "hartigan-testkit"]'), inputs.package)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        package: ${{ fromJSON(inputs.package == 'all' && '["hartigan-gpu", "hartigan-testkit"]' || format('["{0}"]', inputs.package)) }}
+    env:
+      PYTEST_ADDOPTS: "-rfE -p no:cacheprovider"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build (the wheel from the sdist)
+        run: |
+          python -m pip install build twine
+          python -m build --outdir dist "packages/${{ matrix.package }}"
+          python -m twine check --strict dist/*
+      - name: Install the wheel and run the tests
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          if [ "$PACKAGE" = hartigan-gpu ]; then
+            # CPU PyTorch; hartigan and hartigan-wong from this checkout
+            python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install dist/*.whl ./packages/hartigan-wong "./packages/hartigan[test]" \
+              ./packages/hartigan-testkit
+            python -m pytest packages/hartigan-gpu/tests
+          else
+            python -m pip install dist/*.whl
+            python -m pytest packages/hartigan-testkit/tests
+            python -m pytest --pyargs hartigan_testkit.tests --hk-impl "reference.*,sklearn.*"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.package }}-pure
+          path: dist/*
+          if-no-files-found: error

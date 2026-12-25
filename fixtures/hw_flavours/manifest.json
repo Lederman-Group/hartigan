@@ -1,0 +1,6191 @@
+{
+ "format_version": 1,
+ "generated": "2026-12-12",
+ "oracle_build": "gfortran: GNU Fortran (Debian 12.2.0-14+deb12u1) 12.2.0\nflags: -O2 -std=legacy -ffixed-form -ffixed-line-length-none -w -fPIC -shared -ffp-contract=off\nas136.f: https://lib.stat.cmu.edu/apstat/136 sha256 c1b464c96056c9ead5088d77755aa69d67e76ddfc4bc461519116cafb6195a5d\nasa136.f: https://people.math.sc.edu/Burkardt/f77_src/asa136/asa136.f sha256 4339558c2e27976c7647dc5d99af9717f913f3226d8a8eb5c904482978f6d4b1\n",
+ "safety_steps_per_point": 1000,
+ "variants": {
+  "qt=1,live=exact,cap=r,prec=f64": {
+   "qt": 1,
+   "live": "exact",
+   "cap": "r",
+   "prec": "f64"
+  },
+  "qt=1,live=exact,cap=none,prec=f64": {
+   "qt": 1,
+   "live": "exact",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=1,live=burkardt,cap=r,prec=f64": {
+   "qt": 1,
+   "live": "burkardt",
+   "cap": "r",
+   "prec": "f64"
+  },
+  "qt=1,live=burkardt,cap=none,prec=f64": {
+   "qt": 1,
+   "live": "burkardt",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=1,live=off,cap=r,prec=f64": {
+   "qt": 1,
+   "live": "off",
+   "cap": "r",
+   "prec": "f64"
+  },
+  "qt=1,live=off,cap=none,prec=f64": {
+   "qt": 1,
+   "live": "off",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=0,live=exact,cap=none,prec=f64": {
+   "qt": 0,
+   "live": "exact",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=0,live=burkardt,cap=none,prec=f64": {
+   "qt": 0,
+   "live": "burkardt",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=0,live=off,cap=none,prec=f64": {
+   "qt": 0,
+   "live": "off",
+   "cap": "none",
+   "prec": "f64"
+  },
+  "qt=1,live=exact,cap=none,prec=f32": {
+   "qt": 1,
+   "live": "exact",
+   "cap": "none",
+   "prec": "f32"
+  }
+ },
+ "cases": {
+  "blobs2d_k6_s0": {
+   "source": "r_kmeans",
+   "k": 6,
+   "n": 600,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1024.5421992655051,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1024.5421447753906,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "blobs2d_k6_s1": {
+   "source": "r_kmeans",
+   "k": 6,
+   "n": 600,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1008.0045618682218,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1008.004638671875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "dup_centers_err": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 1,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "dups_k7_s0": {
+   "source": "r_kmeans",
+   "k": 7,
+   "n": 469,
+   "d": 3,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 2115.826477114634,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 2115.8282432556152,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "dups_k7_s1": {
+   "source": "r_kmeans",
+   "k": 7,
+   "n": 469,
+   "d": 3,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 1418.4890455869556,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 1418.489543914795,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "empty_cluster_err": {
+   "source": "r_kmeans",
+   "k": 6,
+   "n": 600,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 1,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "faithful_k2_s0": {
+   "source": "r_kmeans",
+   "k": 2,
+   "n": 272,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.76904296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "faithful_k2_s1": {
+   "source": "r_kmeans",
+   "k": 2,
+   "n": 272,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.76904296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "faithful_k2_s2": {
+   "source": "r_kmeans",
+   "k": 2,
+   "n": 272,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 8901.768720947206,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 8901.76904296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "grid_k25_s0": {
+   "source": "r_kmeans",
+   "k": 25,
+   "n": 50,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.0,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "grid_k4_s0": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 65.77380952380953,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 65.77381038665771,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "grid_k4_s1": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 50.0,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "grid_k4_s2": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.5,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 49.5,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 49.5,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 49.5,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.49999809265137,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d1000_k4_s0": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 300,
+   "d": 1000,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294840.5899151599,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 13,
+     "tot_withinss": 294835.78525064234,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 13,
+     "tot_withinss": 294835.78525064234,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 13,
+     "tot_withinss": 294835.78525064234,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 294837.9296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d2000_k4_s0": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 200,
+   "d": 2000,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389937.95273026277,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 390001.7775531741,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 390001.7775531741,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 390001.7775531741,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 389931.296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d200_k8_s0": {
+   "source": "r_kmeans",
+   "k": 8,
+   "n": 1000,
+   "d": 200,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199063.60419635888,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 199092.97999229847,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 199092.97999229847,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 9,
+     "tot_withinss": 199092.97999229847,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 199062.9033203125,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d200_k8_s0_iter2": {
+   "source": "r_kmeans",
+   "k": 8,
+   "n": 1000,
+   "d": 200,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_exact_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_burkardt_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_off_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200838.13999504765,
+     "key": "qt1_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 201705.15003236744,
+     "key": "qt0_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 201705.15003236744,
+     "key": "qt0_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 201705.15003236744,
+     "key": "qt0_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 200837.7333984375,
+     "key": "qt1_exact_capnone_f32__it1"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 1,
+     "timed_out": false,
+     "ifault": 2,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_exact_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_exact_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_burkardt_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_burkardt_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_off_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199133.30399111888,
+     "key": "qt1_off_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199472.3963703549,
+     "key": "qt0_exact_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199472.3963703549,
+     "key": "qt0_burkardt_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199472.3963703549,
+     "key": "qt0_off_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 199132.9404296875,
+     "key": "qt1_exact_capnone_f32__it2"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 2,
+     "timed_out": false,
+     "ifault": 2,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d200_k8_s1": {
+   "source": "r_kmeans",
+   "k": 8,
+   "n": 1000,
+   "d": 200,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.5635482215,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 7,
+     "tot_withinss": 198045.88057199656,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 7,
+     "tot_withinss": 198045.88057199656,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 7,
+     "tot_withinss": 198045.88057199656,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 198045.14453125,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "highd_d500_k5_s0": {
+   "source": "r_kmeans",
+   "k": 5,
+   "n": 500,
+   "d": 500,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248225.63838862066,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 32,
+     "tot_withinss": 248000.01834947342,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 32,
+     "tot_withinss": 248000.01834947342,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 32,
+     "tot_withinss": 248000.01834947342,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 248224.4296875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k1": {
+   "source": "r_kmeans",
+   "k": 1,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 3,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k3_s0": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.8514289855957,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k3_s0_iter1": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 101.34969377990424,
+     "key": "qt0_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 101.34969377990424,
+     "key": "qt0_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 101.34969377990424,
+     "key": "qt0_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 78.8514289855957,
+     "key": "qt1_exact_capnone_f32__it1"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 1,
+     "timed_out": false,
+     "ifault": 2,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k3_s1": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.851441426146,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 78.851441426146,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 78.8514289855957,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k3_s2": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.753520021645,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 142.753520021645,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 142.753520021645,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 142.753520021645,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 142.75350093841553,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k5_s0": {
+   "source": "r_kmeans",
+   "k": 5,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 49.82227840909093,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 49.82228064537048,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "iris_k8_s1": {
+   "source": "r_kmeans",
+   "k": 8,
+   "n": 150,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 33.166396434576775,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 33.16639733314514,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "k_equals_n_err": {
+   "source": "r_kmeans",
+   "k": 8,
+   "n": 8,
+   "d": 3,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 3,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "manyk_k100_s0": {
+   "source": "r_kmeans",
+   "k": 100,
+   "n": 5000,
+   "d": 10,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.357171281,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 11,
+     "tot_withinss": 61154.31310494601,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 11,
+     "tot_withinss": 61175.33261552241,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 11,
+     "tot_withinss": 61154.31310494601,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 61161.35717010498,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "manyk_k100_s0_iter1": {
+   "source": "r_kmeans",
+   "k": 100,
+   "n": 5000,
+   "d": 10,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_exact_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_burkardt_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_off_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54199105765,
+     "key": "qt1_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 71223.52770516073,
+     "key": "qt0_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 71223.52770516073,
+     "key": "qt0_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 71223.52770516073,
+     "key": "qt0_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 67340.54622650146,
+     "key": "qt1_exact_capnone_f32__it1"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 1,
+     "timed_out": false,
+     "ifault": 2,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "manyk_k50_s0": {
+   "source": "r_kmeans",
+   "k": 50,
+   "n": 3000,
+   "d": 8,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.869290341332,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 29846.853956742165,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 29846.853956742165,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 29846.853956742165,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 6,
+     "tot_withinss": 27569.872787475586,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "neardup5d_qtran_s0": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1566.889103242129,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1575.4800071758686,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1575.4800071758686,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1575.4800071758686,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "neardup5d_qtran_s1": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 1374.0722174352131,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "neardup5d_qtran_s2": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 2,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 1687.9600917498087,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": true,
+     "ifault": null,
+     "agrees_with_live_burkardt_cap_none": null
+    }
+   ]
+  },
+  "neardup_qtran_s0": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 87.8411094612179,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "neardup_qtran_s1": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 143.44320899049748,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 130.68748189746273,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 130.68748189746273,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 130.68748189746273,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": true,
+     "ifault": null,
+     "agrees_with_live_burkardt_cap_none": null
+    }
+   ]
+  },
+  "neardup_qtran_s2": {
+   "source": "r_kmeans",
+   "k": 20,
+   "n": 2000,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 113.49674916688588,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "overlap5d_k3_s0": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 1000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.505507167068,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.495361294765,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.495361294765,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.495361294765,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4492.5028076171875,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "overlap5d_k3_s1": {
+   "source": "r_kmeans",
+   "k": 3,
+   "n": 1000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.260804149062,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.2883813892995,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.2883813892995,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 8,
+     "tot_withinss": 4492.2883813892995,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 4492.2593994140625,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "overlap5d_k6_s0": {
+   "source": "r_kmeans",
+   "k": 6,
+   "n": 1000,
+   "d": 5,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.3676534181714,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 15,
+     "tot_withinss": 3639.796281313847,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 15,
+     "tot_withinss": 3639.796281313847,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 15,
+     "tot_withinss": 3639.796281313847,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 3636.36865234375,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "poisson_k5_s0": {
+   "source": "r_kmeans",
+   "k": 5,
+   "n": 400,
+   "d": 6,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 10442.792358398438,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "poisson_k5_s1": {
+   "source": "r_kmeans",
+   "k": 5,
+   "n": 400,
+   "d": 6,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.917936342797,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 10,
+     "tot_withinss": 10442.791700865078,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 10442.919677734375,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "tiny_n6_k5": {
+   "source": "r_kmeans",
+   "k": 5,
+   "n": 6,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.14226177016623986,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 0.1422618329524994,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "usarrests_k4_s0": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40316963195801,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "usarrests_k4_s1": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 5,
+     "tot_withinss": 69.66690584560085,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 4,
+     "tot_withinss": 69.66691017150879,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "usarrests_k4_s2": {
+   "source": "r_kmeans",
+   "k": 4,
+   "n": 50,
+   "d": 4,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_exact_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_burkardt_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_off_capr_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt1_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_exact_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_burkardt_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 56.40317345829283,
+     "key": "qt0_off_capnone_f64__it100"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 100,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 56.40316963195801,
+     "key": "qt1_exact_capnone_f32__it100"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 100,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    }
+   ]
+  },
+  "min_live_burkardt": {
+   "source": "minimal",
+   "k": 4,
+   "n": 7,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 28.078336715698242,
+     "key": "qt1_exact_capnone_f32__it50"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 50,
+     "labels": [
+      0,
+      3,
+      1,
+      3,
+      1,
+      2,
+      3
+     ],
+     "iter": 3,
+     "ifault": 0,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D3",
+   "description": "live-set test: exact (candidate or current cluster live) vs burkardt (current best candidate or current cluster live)",
+   "rounding_sensitive": false
+  },
+  "min_live_off": {
+   "source": "minimal",
+   "k": 4,
+   "n": 7,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 3.3333333333333335,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 3.3333334922790527,
+     "key": "qt1_exact_capnone_f32__it50"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 50,
+     "labels": [
+      2,
+      3,
+      3,
+      2,
+      1,
+      0,
+      2
+     ],
+     "iter": 2,
+     "ifault": 0,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D4",
+   "description": "live sets switched off: a rounding-level tie makes the optimal-transfer pass and the quick-transfer stage move a point back and forth (fault 2)",
+   "rounding_sensitive": true
+  },
+  "min_qt_off": {
+   "source": "minimal",
+   "k": 3,
+   "n": 14,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 23.900000000000002,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 23.900000000000002,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 23.900000000000002,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 25.25,
+     "key": "qt1_exact_capnone_f32__it50"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 50,
+     "labels": [
+      2,
+      1,
+      2,
+      2,
+      2,
+      0,
+      0,
+      2,
+      0,
+      2,
+      2,
+      0,
+      2,
+      1
+     ],
+     "iter": 3,
+     "ifault": 0,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D5",
+   "description": "quick-transfer stage on vs off (optimal-transfer passes only) reach different partitions",
+   "rounding_sensitive": false
+  },
+  "min_prec_f32": {
+   "source": "minimal",
+   "k": 3,
+   "n": 6,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 5.22,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 3,
+     "tot_withinss": 4.7699995040893555,
+     "key": "qt1_exact_capnone_f32__it50"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 50,
+     "labels": [
+      0,
+      2,
+      0,
+      2,
+      1,
+      0
+     ],
+     "iter": 2,
+     "ifault": 0,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D6",
+   "description": "single precision (as published) vs double precision",
+   "rounding_sensitive": true
+  },
+  "min_qtran_cap": {
+   "source": "minimal",
+   "k": 4,
+   "n": 10,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_exact_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_burkardt_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 50,
+     "ifault": 4,
+     "ifault_raw": 4,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_off_capr_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 5,
+     "ifault_raw": 5,
+     "niter": 1,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt1_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt0_exact_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt0_burkardt_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 50,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 50,
+     "tot_withinss": 2.6469779601696886e-23,
+     "key": "qt0_off_capnone_f64__it50"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 50,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 50,
+     "timed_out": true,
+     "ifault": null,
+     "agrees_with_live_burkardt_cap_none": null
+    },
+    {
+     "variant": "R",
+     "iter_max": 50,
+     "labels": [
+      2,
+      0,
+      2,
+      3,
+      0,
+      1,
+      2,
+      1,
+      3,
+      1
+     ],
+     "iter": 1,
+     "ifault": 4,
+     "warnings": [
+      "Quick-TRANSfer stage steps exceeded maximum (= 500)"
+     ],
+     "error": null
+    }
+   ],
+   "difference": "D1",
+   "description": "near-duplicates (offset 1e4, noise 1e-12): the quick-transfer stage cycles on rounding noise; R stops at 50 m steps (fault 4), the 1979 code and Burkardt loop forever",
+   "rounding_sensitive": true
+  },
+  "min_iter_cap": {
+   "source": "minimal",
+   "k": 4,
+   "n": 7,
+   "d": 2,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_exact_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_off_capr_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt1_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt0_exact_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt0_burkardt_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.695,
+     "key": "qt0_off_capnone_f64__it1"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 1,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 1,
+     "tot_withinss": 34.69500255584717,
+     "key": "qt1_exact_capnone_f32__it1"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 1,
+     "timed_out": false,
+     "ifault": 2,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 1,
+     "labels": [
+      0,
+      2,
+      1,
+      3,
+      1,
+      2,
+      3
+     ],
+     "iter": 2,
+     "ifault": 2,
+     "warnings": [
+      "did not converge in 1 iteration"
+     ],
+     "error": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_exact_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_exact_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt1_burkardt_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_off_capr_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt1_off_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt0_exact_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 2,
+     "tot_withinss": 34.695,
+     "key": "qt0_burkardt_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078333333333333,
+     "key": "qt0_off_capnone_f64__it2"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 2,
+     "ifault": 2,
+     "ifault_raw": 2,
+     "niter": 2,
+     "tot_withinss": 28.078336715698242,
+     "key": "qt1_exact_capnone_f32__it2"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 2,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 2,
+     "labels": [
+      0,
+      3,
+      1,
+      3,
+      1,
+      2,
+      3
+     ],
+     "iter": 3,
+     "ifault": 2,
+     "warnings": [
+      "did not converge in 2 iterations"
+     ],
+     "error": null
+    }
+   ],
+   "difference": "D2",
+   "description": "iteration cap: fault 2 everywhere; R reports iter = iter.max + 1, AS 136 reports no iteration count",
+   "rounding_sensitive": false
+  },
+  "min_k1": {
+   "source": "minimal",
+   "k": 1,
+   "n": 3,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 3,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 10,
+     "labels": [
+      0,
+      0,
+      0
+     ],
+     "iter": 1,
+     "ifault": null,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D8",
+   "description": "k = 1: R runs MacQueen; AS 136 fault 3",
+   "rounding_sensitive": false
+  },
+  "min_k_equals_n": {
+   "source": "minimal",
+   "k": 3,
+   "n": 3,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 3,
+     "ifault_raw": 3,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 3,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 10,
+     "labels": null,
+     "iter": null,
+     "ifault": null,
+     "warnings": [],
+     "error": "R kmeans: number of cluster centres must lie between 1 and nrow(x)"
+    }
+   ],
+   "difference": "D8",
+   "description": "k = n: fault 3 everywhere; R raises",
+   "rounding_sensitive": false
+  },
+  "min_dup_centers": {
+   "source": "minimal",
+   "k": 2,
+   "n": 3,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 1,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 10,
+     "labels": null,
+     "iter": null,
+     "ifault": null,
+     "warnings": [],
+     "error": "R kmeans: initial centers are not distinct"
+    }
+   ],
+   "difference": "D8",
+   "description": "duplicated initial centres: R refuses ('not distinct'); AS 136 -> fault 1",
+   "rounding_sensitive": false
+  },
+  "min_empty_cluster": {
+   "source": "minimal",
+   "k": 2,
+   "n": 3,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 1,
+     "ifault_raw": 1,
+     "niter": null
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 1,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 10,
+     "labels": null,
+     "iter": null,
+     "ifault": null,
+     "warnings": [],
+     "error": "R kmeans: empty cluster: try a better set of initial centers"
+    }
+   ],
+   "difference": "D8",
+   "description": "initial centre nearest to no point: fault 1 everywhere; R raises",
+   "rounding_sensitive": false
+  },
+  "min_success_ifault": {
+   "source": "minimal",
+   "k": 2,
+   "n": 4,
+   "d": 1,
+   "runs": [
+    {
+     "variant": "qt=1,live=exact,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_exact_capr_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_exact_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_burkardt_capr_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_burkardt_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=off,cap=r,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_off_capr_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_off_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=0,live=exact,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt0_exact_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=0,live=burkardt,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt0_burkardt_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=0,live=off,cap=none,prec=f64",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt0_off_capnone_f64__it10"
+    },
+    {
+     "variant": "qt=1,live=exact,cap=none,prec=f32",
+     "iter_max": 10,
+     "ifault": 0,
+     "ifault_raw": 3,
+     "niter": 1,
+     "tot_withinss": 1.0,
+     "key": "qt1_exact_capnone_f32__it10"
+    },
+    {
+     "variant": "pristine_burkardt",
+     "iter_max": 10,
+     "timed_out": false,
+     "ifault": 0,
+     "agrees_with_live_burkardt_cap_none": true
+    },
+    {
+     "variant": "R",
+     "iter_max": 10,
+     "labels": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "iter": 1,
+     "ifault": 0,
+     "warnings": [],
+     "error": null
+    }
+   ],
+   "difference": "D9",
+   "description": "a normal, converged run: the published AS 136 returns fault 3 (never reset to 0)",
+   "rounding_sensitive": false
+  }
+ }
+}

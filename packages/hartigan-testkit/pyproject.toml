@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77"]  # PEP 639 license expression and license-files
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hartigan-testkit"
+version = "0.1.0a1"
+description = "Implementation-agnostic conformance tests (R oracle fixtures, ported scikit-learn KMeans tests, property tests) and benchmark harness for Hartigan-type k-means implementations"
+readme = "README.md"
+license = "MIT AND BSD-3-Clause"
+license-files = ["LICENSE", "LICENSES/*"]
+authors = [{ name = "Roy R. Lederman" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "pytest>=7", "hypothesis>=6", "scikit-learn>=1.4", "scipy>=1.10.1", "threadpoolctl>=3.1"]
+keywords = ["k-means", "clustering", "hartigan", "conformance", "pytest"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/lederman-group/hartigan"
+Source = "https://github.com/lederman-group/hartigan/tree/main/packages/hartigan-testkit"
+Issues = "https://github.com/lederman-group/hartigan/issues"
+Changelog = "https://github.com/lederman-group/hartigan/blob/main/packages/hartigan-testkit/CHANGELOG.md"
+
+[project.entry-points.pytest11]
+hartigan_testkit = "hartigan_testkit.plugin"
+
+[project.entry-points."hartigan_testkit.adapters"]
+testkit = "hartigan_testkit.builtin_adapters:hartigan_testkit_adapters"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# R oracle fixtures, copied from <repository>/fixtures by setup.py at build time
+hartigan_testkit = ["_fixtures/**/*"]
+
+[tool.pytest.ini_options]
+minversion = "7"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.ruff]
+extend = "../../ruff.toml"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+extend-ignore = ["RUF012"]

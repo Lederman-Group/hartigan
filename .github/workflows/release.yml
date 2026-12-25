@@ -1,0 +1,145 @@
+# Release of ONE package, from a tag <package>-v<version>
+# (hartigan-wong-v0.1.0a1, hartigan-v0.1.0a1, ...): check the tag against the
+# package's version, build and test its distributions (wheels.yml), upload
+# them to TestPyPI, install them from there, then upload to PyPI after a
+# reviewer approves the `pypi` environment.  Trusted publishing: no tokens.
+# Manual run = TestPyPI rehearsal of the chosen package (no PyPI upload).
+name: Release
+
+on:
+  push:
+    tags: ["hartigan-wong-v*", "hartigan-v*", "hartigan-gpu-v*", "hartigan-testkit-v*"]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to rehearse on TestPyPI (no PyPI upload)
+        type: choice
+        options: [hartigan-wong, hartigan, hartigan-gpu, hartigan-testkit]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: package and version
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.check.outputs.package }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: The tag's version must be the package's
+        id: check
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          python - <<'PY'
+          import os, re, sys, tomllib
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          pkg, tag_version = tag.rpartition("-v")[::2] if tag else (os.environ["PACKAGE"], None)
+          root = Path("packages", pkg)
+          version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+          found = {"pyproject.toml": version}
+          if (root / "meson.build").is_file():
+              m = re.search(r"^\s*version:\s*'([^']+)'", (root / "meson.build").read_text(), re.M)
+              found["meson.build"] = m.group(1) if m else "(none)"
+          if tag:
+              found[f"tag {tag}"] = tag_version
+          if len(set(found.values())) != 1:
+              print(f"::error title=Version mismatch::{pkg}: " + ", ".join(f"{k} = {v}" for k, v in found.items()))
+              sys.exit(1)
+          print(f"{pkg} {version}" + (f" (tag {tag})" if tag else " (TestPyPI rehearsal)"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"package={pkg}\nversion={version}\n")
+          PY
+
+  build:
+    needs: check
+    uses: ./.github/workflows/wheels.yml
+    with:
+      package: ${{ needs.check.outputs.package }}
+
+  testpypi:
+    name: upload to TestPyPI
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/${{ needs.check.outputs.package }}/${{ needs.check.outputs.version }}/
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: Every file is <package>-<version>
+        env:
+          PACKAGE: ${{ needs.check.outputs.package }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          ls -l dist
+          prefix="${PACKAGE//-/_}-$VERSION"
+          for f in dist/*; do
+            case "${f#dist/}" in "$prefix"-*.whl | "$prefix".tar.gz) ;; *) echo "::error::unexpected file $f"; exit 1 ;; esac
+          done
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # a rehearsal may already have uploaded this version
+          skip-existing: true
+
+  verify-testpypi:
+    name: install from TestPyPI
+    needs: [check, testpypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: pip install --pre from TestPyPI (dependencies from PyPI)
+        env:
+          PACKAGE: ${{ needs.check.outputs.package }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do  # the index can lag behind the upload
+            python -m pip install --no-cache-dir --pre --index-url https://test.pypi.org/simple/ \
+              --extra-index-url https://pypi.org/simple/ "$PACKAGE==$VERSION" && break
+            [ "$attempt" = 6 ] && exit 1
+            sleep 30
+          done
+          cd "$RUNNER_TEMP"
+          python -c "import ${PACKAGE//-/_} as m; print(m.__name__, m.__version__, m.__file__)"
+
+  pypi:
+    name: upload to PyPI
+    if: github.event_name == 'push'
+    needs: [check, verify-testpypi]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi # required reviewers: the upload waits for approval
+      url: https://pypi.org/project/${{ needs.check.outputs.package }}/${{ needs.check.outputs.version }}/
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1

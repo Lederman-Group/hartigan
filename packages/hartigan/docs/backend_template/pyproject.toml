@@ -1,0 +1,18 @@
+# A template of a hartigan backend plugin: copy this directory, rename the
+# package and the backend, replace the engine in TemplateBackend.run.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hartigan-template-backend"
+version = "0.1.0"
+requires-python = ">=3.10"
+# a compatible range: the releases implementing backend interface 1
+dependencies = ["hartigan>=0.1.0a1,<0.2", "numpy>=1.23"]
+
+[project.entry-points."hartigan.backends"]
+template = "hartigan_template_backend:make_backend"
+
+[project.entry-points."hartigan_testkit.adapters"]
+hartigan_template_backend = "hartigan_template_backend:hartigan_testkit_adapters"

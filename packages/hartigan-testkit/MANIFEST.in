@@ -1,0 +1,4 @@
+# sdist contents beyond setuptools' defaults (the fixtures are added by setup.py)
+include CHANGELOG.md PROVENANCE.md TESTS_PORTED.md
+graft tests
+global-exclude __pycache__ *.py[cod]

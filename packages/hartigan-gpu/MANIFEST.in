@@ -1,0 +1,6 @@
+# sdist contents beyond setuptools' defaults: the documents, the tests with
+# their helpers (conftest.py, _problems.py) and the benchmark
+include CHANGELOG.md DESIGN.md PROVENANCE.md
+graft tests
+graft benchmarks
+global-exclude __pycache__ *.py[cod]

@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=77"]  # PEP 639 license expression and license-files
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hartigan-gpu"
+version = "0.1.0a1"
+description = "CUDA backend for hartigan: mini-batch ('hogwild') Hartigan k-means on GPUs, with decisions identical to the CPU engine"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Roy R. Lederman" }]
+requires-python = ">=3.10"
+# the hartigan releases of backend interface 1 (hartigan.backends.BACKEND_INTERFACE)
+dependencies = ["hartigan>=0.1.0a1,<0.2", "numpy>=1.23"]
+keywords = ["k-means", "clustering", "hartigan", "gpu", "cuda"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+# PyTorch is optional so that the plug-in can be installed (and discovered)
+# everywhere; without it the backend declines "auto" and explains itself.
+# torch 2.6 is the oldest release whose wheels pin a triton >= 3.2 (2.4: triton
+# 3.0, 2.5: triton 3.1), so torch>=2.4 could not be resolved with triton>=3.2
+cuda = ["torch>=2.6", "triton>=3.2; platform_system == 'Linux'"]
+test = ["pytest>=7", "hartigan-testkit"]
+
+[project.entry-points."hartigan.backends"]
+cuda = "hartigan_gpu:make_backend"
+
+[project.entry-points."hartigan_testkit.adapters"]
+hartigan_gpu = "hartigan_gpu._testkit_adapters:hartigan_testkit_adapters"
+
+[project.urls]
+Homepage = "https://github.com/lederman-group/hartigan"
+Source = "https://github.com/lederman-group/hartigan/tree/main/packages/hartigan-gpu"
+Issues = "https://github.com/lederman-group/hartigan/issues"
+Changelog = "https://github.com/lederman-group/hartigan/blob/main/packages/hartigan-gpu/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "7"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "gpu: needs a CUDA device",
+  "slow: long-running tests",
+]
+
+[tool.ruff]
+extend = "../../ruff.toml"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+extend-select = ["PT"]
+extend-ignore = ["PT011", "SIM300"]  # SIM300: capitalised names are tensors
+
+[tool.ruff.lint.isort]
+known-first-party = ["hartigan_gpu"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018", "PT018", "RUF059", "RUF043", "RUF007"]
+"benchmarks/*" = ["E501", "E402"]
+
+[tool.ruff.format]
+exclude = ["src/hartigan_gpu/_triton.py"]  # compact kernel signatures and launches

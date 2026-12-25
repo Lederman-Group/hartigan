@@ -1,0 +1,99 @@
+[build-system]
+build-backend = "mesonpy"
+requires = ["meson-python>=0.15", "Cython>=3.0.8"]
+
+# Windows: build with Microsoft's compiler even when a MinGW gcc is on PATH
+# (a gcc build needs MinGW's runtime DLLs, which Python does not load).
+# Meson ignores --vsenv on other platforms.
+[tool.meson-python.args]
+setup = ["--vsenv"]
+
+[project]
+name = "hartigan-wong"
+version = "0.1.0a1"
+description = "Hartigan-Wong k-means (AS 136), clean-room Cython implementation reproducing R's stats::kmeans bit for bit"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Roy R. Lederman" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23"]
+keywords = ["k-means", "clustering", "hartigan-wong", "AS 136", "R"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Cython",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7", "hartigan-testkit"]
+
+[project.entry-points."hartigan_testkit.adapters"]
+hartigan_wong = "hartigan_wong._testkit_adapters:hartigan_testkit_adapters"
+
+[project.urls]
+Homepage = "https://github.com/lederman-group/hartigan"
+Source = "https://github.com/lederman-group/hartigan/tree/main/packages/hartigan-wong"
+Issues = "https://github.com/lederman-group/hartigan/issues"
+Changelog = "https://github.com/lederman-group/hartigan/blob/main/packages/hartigan-wong/CHANGELOG.md"
+
+[tool.pytest.ini_options]
+minversion = "7"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "slow: long-running tests (deselect with -m 'not slow')",
+  "live_r: runs R (skipped when Rscript is not available)",
+]
+
+[tool.ruff]
+extend = "../../ruff.toml"
+src = ["src", "tests", "benchmarks"]
+
+# Run from the repository root: `cibuildwheel packages/hartigan-wong`
+# ({project} = repository root, {package} = this directory).  Every wheel is
+# tested with the golden R / flavour fixtures and the testkit; a missing
+# fixture set is an error there (HK_REQUIRE_FIXTURES), not a skip.
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux_i686 *-win32 *-manylinux_i686 pp*"
+before-test = "pip install {project}/packages/hartigan-testkit"
+test-requires = ["pytest", "hartigan-testkit"]
+test-environment = { HK_REQUIRE_FIXTURES = "1" }
+test-command = [
+  "pytest {package}/tests -q -rfE -m \"not slow and not live_r\" -p no:cacheprovider",
+  "pytest --pyargs hartigan_testkit.tests --hk-impl \"hartigan_wong.*\" -q -rfE -p no:cacheprovider",
+]
+build-verbosity = 1
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+archs = ["x86_64", "aarch64"]
+
+[tool.cibuildwheel.macos]
+archs = ["x86_64", "arm64"]
+environment = { MACOSX_DEPLOYMENT_TARGET = "10.15" }
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hartigan_wong"]
+known-local-folder = ["conftest", "spec_model", "r_batch", "test_switch_matrix"]
+
+[tool.ruff.lint.per-file-ignores]
+"benchmarks/*" = ["E402", "RUF001"]
+"tests/*" = ["RUF043"]

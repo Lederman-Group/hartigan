@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it as below, and also cite the paper of
+  each algorithm you use (see the "Citing" section of the README).
+title: "hartigan: a reference collection of Hartigan k-means algorithms for Python"
+type: software
+authors:
+  - family-names: Lederman
+    given-names: Roy R.
+repository-code: "https://github.com/lederman-group/hartigan"
+license: MIT
+keywords: [k-means, clustering, Hartigan, Hartigan-Wong, Hogwild Hartigan, scikit-learn]
+# doi: added once Zenodo archives the first release
+references:
+  - type: article
+    title: "Hogwild Hartigan k-means Clustering"
+    authors:
+      - {family-names: Pfeffer, given-names: Adar}
+      - {family-names: Silva-Sánchez, given-names: David}
+      - {family-names: Chen, given-names: Ziling}
+      - {family-names: Lederman, given-names: Roy R.}
+    year: 2026
+    url: "https://arxiv.org/abs/2612.24756"
+    identifiers: [{type: other, value: "arXiv:2612.24756"}]
+    repository-code: "https://github.com/AdarPfeffer/hogwild-hartigan-k-means-clustering"
+  - type: conference-paper
+    title: "The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It"
+    authors:
+      - {family-names: Lederman, given-names: Roy R.}
+      - {family-names: Silva-Sánchez, given-names: David}
+      - {family-names: Chen, given-names: Ziling}
+      - {family-names: Mordant, given-names: Gilles}
+      - {family-names: Balanov, given-names: Amnon}
+      - {family-names: Bendory, given-names: Tamir}
+    collection-title: "Proceedings of the 43rd International Conference on Machine Learning (ICML)"
+    year: 2026
+    url: "https://arxiv.org/abs/2602.09936"
+    identifiers: [{type: other, value: "arXiv:2602.09936"}]
+    repository-code: "https://github.com/lederman-group/Catastrophic_Failure_KMeans"
