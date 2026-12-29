@@ -5,3 +5,5 @@ scipy==1.10.1
 scikit-learn==1.4.2
 joblib==1.2.0
 threadpoolctl==3.1.0
+pytest==7.0.0
+hypothesis==6.0.0
