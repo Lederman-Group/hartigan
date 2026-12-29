@@ -207,6 +207,8 @@ cdef object _refill_typed(const floating[:, ::1] Xv, object w, object labels, Py
                     tied_i = [i]
                 elif cost_a[i] == best:
                     tied_i.append(i)
+            if not tied_i:  # every cost NaN (sums beyond the float range): all tie
+                tied_i = list(members[c])
             pick = tied_i[0] if len(tied_i) == 1 else tied_i[hkc_rng_bounded(&rng, len(tied_i))]
             st_move(&s, X, pick, c, e)
             members[c].remove(pick)

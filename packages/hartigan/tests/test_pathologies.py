@@ -10,6 +10,8 @@ not reach: the estimator's own initialisation (k-means++ and the repair of
 empty or duplicate centres) on degenerate data, float32 at extreme scales,
 weights, copy_x, verbose output, callbacks and the run history."""
 
+import warnings
+
 import numpy as np
 import pytest
 from sklearn.exceptions import ConvergenceWarning
@@ -211,6 +213,141 @@ def test_zero_weights_are_ignored(algo, X_blobs):
     np.testing.assert_array_equal(km.labels_[~keep], km.predict(X_blobs[~keep]))
 
 
+def _interleave_zero_weights(X, w, seed):
+    """X with zero-weight rows inserted at random places (copies of rows,
+    midpoints, a value far from the data), the weights, the positive mask."""
+    rng = np.random.default_rng(seed)
+    n, d = X.shape
+    Z = np.concatenate([X[rng.integers(0, n, 3)], (X[:2] + X[1:3]) / 2, np.full((1, d), 1e20)])
+    at = np.sort(rng.integers(0, n + 1, len(Z)))
+    wz = np.insert(np.ones(n) if w is None else w, at, 0.0)
+    return np.insert(X, at, Z.astype(X.dtype), axis=0), wz, wz > 0
+
+
+def _assert_same_fit(a, b, pos, Xz):
+    """``a`` (fitted with zero weights) equals ``b`` (fitted on the
+    positive-weight rows); the zero-weight rows get their nearest centre."""
+    np.testing.assert_array_equal(a.labels_[pos], b.labels_)
+    np.testing.assert_array_equal(a.cluster_centers_, b.cluster_centers_)
+    assert a.inertia_ == b.inertia_
+    assert a.n_iter_ == b.n_iter_
+    assert a.hartigan_stable_ == b.hartigan_stable_
+    np.testing.assert_array_equal(a.labels_[~pos], a.predict(Xz[~pos]))
+
+
+def test_zero_weight_row_does_not_move_the_centring_offset():
+    """Ties decided by the rounding of the centring offset: a zero-weight
+    row must not change it (the offset is the mean of the positive rows)."""
+    x = np.array([0.0, 0.0, 1.0, 1.0, 2.0, 1.0])[:, None]
+    w = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 0.0])
+    for dtype in (np.float64, np.float32):
+        for algo in ("sequential", "hogwild"):
+            kw = {"init": x[[0, 4]], "n_init": 1, "order": "index", "random_state": 1}
+            km5 = HartiganKMeans(2, algorithm=algo, n_threads=1, **kw)
+            km6 = HartiganKMeans(2, algorithm=algo, n_threads=1, **kw)
+            a = km5.fit(x[:5].astype(dtype), sample_weight=w[:5])
+            b = km6.fit(x.astype(dtype), sample_weight=w)
+            np.testing.assert_array_equal(b.labels_[:5], a.labels_)
+            assert b.inertia_ == a.inertia_
+
+
+@pytest.mark.parametrize("algo", WEIGHTED_ALGOS)
+@pytest.mark.parametrize("order", ["index", "reshuffle"])
+@pytest.mark.parametrize("center", [True, False])
+@pytest.mark.parametrize("weights", ["unit", "positive"])
+def test_zero_weight_rows_are_removed_rows(algo, order, center, weights):
+    """Interleaved zero-weight rows (duplicates, midpoints, 1e20) change
+    nothing: the fit equals that of the positive-weight rows alone, on tied
+    integer data (where rounding of the centring offset or the choice of the
+    weighted code paths would decide ties), with copy_x True and False."""
+    for seed in range(3):
+        rng = np.random.default_rng(seed)
+        X = rng.integers(0, 4, size=(14, 2)).astype(float)
+        w = np.ones(14) if weights == "unit" else rng.integers(1, 4, 14).astype(float)
+        Xz, wz, pos = _interleave_zero_weights(X, w, seed)
+        X0 = Xz.copy()
+        for init, n_init in (("random", 2), ("k-means++", 1), (X[[0, 5, 9]], 1)):
+            kw = {"algorithm": algo, "init": init, "n_init": n_init, "order": order}
+            kw.update(center=center, random_state=seed, n_threads=1)
+            b = HartiganKMeans(3, **kw).fit(X, sample_weight=w)
+            for copy_x in (True, False):
+                a = HartiganKMeans(3, copy_x=copy_x, **kw).fit(Xz, sample_weight=wz)
+                _assert_same_fit(a, b, pos, Xz)
+                np.testing.assert_array_equal(Xz, X0)  # never modified
+
+
+@pytest.mark.parametrize("algo", ["hartigan-wong", "hartigan-wong-r", "hartigan-wong-1979"])
+def test_hartigan_wong_presets_fit_the_positive_rows(algo):
+    """Weights 0 and 1: the Hartigan-Wong presets run on exactly the
+    positive-weight rows (the same result as fitting them alone)."""
+    rng = np.random.default_rng(5)
+    X = np.round(blobs(n=60, d=2, k=4, sep=4.0, seed=5) * 2)
+    Xz, wz, pos = _interleave_zero_weights(X, None, 5)
+    init = X[[0, 1, 2, 3]] + rng.uniform(0.1, 0.4, size=(4, 2))  # distinct centres
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the 1979 preset's risk warning, R's warnings
+        for kw in ({"init": init}, {"init": "random", "n_init": 3}):
+            a = HartiganKMeans(4, algorithm=algo, random_state=2, **kw).fit(Xz, sample_weight=wz)
+            b = HartiganKMeans(4, algorithm=algo, random_state=2, **kw).fit(X)
+            _assert_same_fit(a, b, pos, Xz)
+            for key in ("ifault", "iter", "withinss", "tot_withinss", "restarts"):
+                assert a.fit_info_.get(key) == b.fit_info_.get(key), key
+    with pytest.raises(ValueError, match="non-uniform sample weights"):
+        HartiganKMeans(4, algorithm=algo).fit(Xz, sample_weight=wz * 2.0)
+
+
+def test_zero_weights_keep_the_uniform_random_sampler():
+    """Weights 1 and 0 select the unweighted draws of init="random": the
+    same initial rows as without weights (no centring involved)."""
+    x = np.array([0.0, 1.0, 4.0, 5.0, 10.0])[:, None]
+    kw = {"init": "random", "order": "index", "center": False, "n_init": 1, "n_threads": 1}
+    for seed in range(12):
+        a = HartiganKMeans(2, random_state=seed, **kw).fit(x)
+        b = HartiganKMeans(2, random_state=seed, **kw).fit(
+            np.vstack([x, [[0.0]]]), sample_weight=[1, 1, 1, 1, 1, 0]
+        )
+        np.testing.assert_array_equal(b.labels_[:5], a.labels_)
+        assert b.inertia_ == a.inertia_
+
+
+def test_score_and_final_assignment_ignore_zero_weight_rows():
+    """A zero-weight row at 1e200 (squared distance inf) adds nothing to
+    score() or to inertia_ after the final assignment step."""
+    x = np.array([0.0, 1.0, 4.0, 5.0, 10.0])[:, None]
+    km = HartiganKMeans(2, init=x[[0, 4]], order="index", random_state=1).fit(x)
+    far = np.vstack([x, [[1e200]]])
+    assert km.score(far, sample_weight=[1, 1, 1, 1, 1, 0]) == km.score(x) == -17.0
+    w = np.array([2.0, 1.0, 1.0, 3.0, 1.0])
+    assert km.score(far, sample_weight=[*w, 0.0]) == km.score(x, sample_weight=w)
+    # a stop away from a fixed point: the final assignment relabels samples
+    X = blobs(n=200, d=2, k=6, sep=1.0, seed=3)
+    Xz = np.vstack([X, [[1e200, 0.0]]])
+    kw = {"algorithm": "smartigan", "init": "random_partition", "random_state": 0, "max_iter": 1}
+    for wx in (np.ones(200), np.random.default_rng(0).uniform(0.5, 2.0, 200)):
+        a = HartiganKMeans(6, **kw).fit(Xz, sample_weight=[*wx, 0.0])
+        b = HartiganKMeans(6, **kw).fit(X, sample_weight=wx)
+        assert a.fit_info_["n_relabelled"] == b.fit_info_["n_relabelled"] > 0
+        assert a.inertia_ == b.inertia_
+        np.testing.assert_array_equal(a.labels_[:200], b.labels_)
+
+
+def test_kmeans_plusplus_leaves_out_zero_weight_samples():
+    from hartigan import kmeans_plusplus
+
+    x = np.array([0.0, 1.0, 2.0, 3.0, 1e200])[:, None]
+    _, ix = kmeans_plusplus(x, 3, sample_weight=[1, 1, 1, 1, 0], random_state=1)
+    _, ref_ix = kmeans_plusplus(x[:4], 3, random_state=1)
+    np.testing.assert_array_equal(ix, ref_ix)
+    x = np.array([1e200, 0.0, 1.0, 2.0, 1e200, 3.0])[:, None]
+    w = np.array([0.0, 2.0, 1.0, 1.0, 0.0, 2.0])
+    pos = w > 0
+    for seed in range(20):
+        centers, ix = kmeans_plusplus(x, 3, sample_weight=w, random_state=seed)
+        ref, ref_ix = kmeans_plusplus(x[pos], 3, sample_weight=w[pos], random_state=seed)
+        np.testing.assert_array_equal(ix, np.flatnonzero(pos)[ref_ix])
+        np.testing.assert_array_equal(centers, ref)
+
+
 def test_weights_respected_by_centers():
     X = np.array([[0.0], [1.0], [10.0], [11.0]])
     w = np.array([1.0, 3.0, 1.0, 1.0])
@@ -241,6 +378,28 @@ def test_extreme_weight_ratios():
     km = HartiganKMeans(5, algorithm="sequential", random_state=0).fit(X, sample_weight=w)
     assert km.hartigan_stable_
     assert np.bincount(km.labels_, minlength=5).min() >= 1
+
+
+def test_random_init_with_weights_whose_sum_overflows():
+    """init="random" draws rows with probabilities w / sum(w): weights whose
+    sum overflows draw the rows of the same weights scaled by a power of two
+    (and ordinary weights keep their draws)."""
+    from hartigan._kmeans import _init_labels
+    from hartigan._random import Streams, root_sequence
+
+    X = blobs(n=40, d=2, k=3, seed=6)
+    w = np.random.default_rng(6).uniform(0.5, 4.0, 40)
+    for seed in range(5):
+        got = [
+            _init_labels(X, ww, 3, "random", Streams(root_sequence(seed), 0), 1, np.zeros(2), None)[
+                1
+            ]
+            for ww in (w, w * 2.0**1020)
+        ]
+        np.testing.assert_array_equal(got[0], got[1])
+        rows = np.random.default_rng(Streams(root_sequence(seed), 0).seq("init"))
+        idx = rows.choice(40, size=3, replace=False, p=w / w.sum())
+        np.testing.assert_array_equal(got[0], X[np.sort(idx)])
 
 
 # --------------------------- shapes ------------------------------------------

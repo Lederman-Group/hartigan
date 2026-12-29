@@ -6,6 +6,7 @@ scale-aware tie tolerance."""
 
 import tracemalloc
 import warnings
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -163,3 +164,59 @@ def test_robust_hartigan_wong_withinss_in_original_coordinates():
     w = [((X[km.labels_ == j] - km.cluster_centers_[j]) ** 2).sum() for j in range(3)]
     np.testing.assert_allclose(km.fit_info_["withinss"], w, rtol=1e-12)
     assert km.fit_info_["tot_withinss"] == pytest.approx(km.inertia_, rel=1e-15)
+
+
+def _exact_means(X, labels, k):
+    rows = [[Fraction(float(v)) for v in x] for x in X]
+    means = []
+    for j in range(k):
+        m = [r for r, lab in zip(rows, labels, strict=True) if lab == j]
+        means.append([sum(col) / len(m) for col in zip(*m, strict=True)])
+    return rows, means
+
+
+def _d2(a, b):
+    return sum((u - v) ** 2 for u, v in zip(a, b, strict=True))
+
+
+def test_float32_values_of_each_attribute():
+    """For float32 data the partition and inertia_ use the exact / float64
+    means, cluster_centers_ holds them rounded to float32, and predict /
+    score use the rounded centres; float64 input of the same values gives
+    one set of centres."""
+    # one cluster: mean 2**24 + 1, rounded to 2**24 in float32
+    X = np.array([[2.0**24], [2.0**24 + 2]], dtype=np.float32)
+    a = HartiganKMeans(1, n_init=1, random_state=0).fit(X)
+    assert a.cluster_centers_.dtype == np.float32
+    assert a.cluster_centers_[0, 0] == 2.0**24
+    assert a.inertia_ == 2.0 and -a.score(X) == 4.0
+    b = HartiganKMeans(1, n_init=1, random_state=0).fit(X.astype(np.float64))
+    assert b.cluster_centers_[0, 0] == 2.0**24 + 1
+    assert b.inertia_ == -b.score(X.astype(np.float64)) == 2.0
+
+    # a verified fixed point whose rounded centres move sample 2 to cluster 0
+    X = (np.float32(2.0**24) + np.array([[6, 4], [4, 8], [2, 6], [0, 4]])).astype(np.float32)
+    k = 2
+    a = HartiganKMeans(k, init=X[:2], n_init=1).fit(X)
+    rows, means = _exact_means(X, a.labels_, k)
+    sizes = np.bincount(a.labels_, minlength=k)
+    for x, lab in zip(rows, a.labels_, strict=True):  # Hartigan stable, exactly
+        own = Fraction(int(sizes[lab]), int(sizes[lab]) - 1) * _d2(x, means[lab])
+        for j in range(k):
+            if j != lab:
+                assert own <= Fraction(int(sizes[j]), int(sizes[j]) + 1) * _d2(x, means[j])
+    assert a.hartigan_stable_
+    assert a.inertia_ == sum(_d2(x, means[lab]) for x, lab in zip(rows, a.labels_, strict=True))
+    want = np.array([[np.float32(float(v)) for v in m] for m in means], dtype=np.float32)
+    np.testing.assert_array_equal(a.cluster_centers_, want)
+    C = [[Fraction(float(v)) for v in c] for c in a.cluster_centers_]
+    nearest = [min(range(k), key=lambda j, x=x: (_d2(x, C[j]), j)) for x in rows]
+    np.testing.assert_array_equal(a.predict(X), nearest)
+    assert -a.score(X) == sum(_d2(x, C[j]) for x, j in zip(rows, nearest, strict=True))
+    assert list(a.predict(X)) != list(a.labels_)  # the documented discrepancy
+    assert -a.score(X) > a.inertia_
+
+    b = HartiganKMeans(k, init=X[:2].astype(np.float64), n_init=1).fit(X.astype(np.float64))
+    np.testing.assert_array_equal(b.labels_, a.labels_)
+    np.testing.assert_array_equal(b.predict(X.astype(np.float64)), b.labels_)
+    assert b.inertia_ == -b.score(X.astype(np.float64)) == a.inertia_

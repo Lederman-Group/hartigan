@@ -170,6 +170,95 @@ def test_rounding_level_improvement_is_applied_exactly():
     assert km_seed.fit_info_["n_exact_moves"] >= 1
 
 
+#: a, a+h, a+2h and a far point (one decimal): with {a}, {a+h, a+2h}, {far}
+#: moving a+h to {a} ties exactly in real arithmetic; the values that
+#: copy_x=False restores ((x - m) + m) can break the tie either way
+RESTORED_TIES = [
+    [-1.2, -1.1, -1.0, 3.4],
+    [-1.0, -0.8, -0.6, 2.8],
+    [-1.0, -0.9, -0.8, 3.6],
+    [-0.9, -0.6, -0.3, 2.1],
+    [-0.6, -0.4, -0.2, 2.4],
+    [-2.0, -1.8, -1.6, 1.6],
+    [-1.6, -1.3, -1.0, 2.6],
+    [-1.1, -0.9, -0.7, 2.9],
+]
+
+
+@pytest.mark.parametrize("algo", [*EXACT_ALGOS, "smartigan"])
+@pytest.mark.parametrize("values", RESTORED_TIES)
+def test_copy_x_false_certifies_the_restored_X(algo, values):
+    """X centred in place and restored: hartigan_stable_ is decided for the
+    restored X (rational arithmetic here), and the algorithms that promise a
+    fixed point end at one of the restored X."""
+    X = np.array(values)[:, None]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # copy_x=False: centred in place
+        km = HartiganKMeans(
+            3, algorithm=algo, init=X[[0, 1, 3]].copy(), n_init=1, random_state=0,
+            n_threads=1, copy_x=False,
+        ).fit(X)  # fmt: skip
+    assert np.bincount(km.labels_, minlength=3).min() > 0
+    assert km.hartigan_stable_ == (not brute_violations(X, km.labels_, 3).any())
+    if algo in EXACT_ALGOS:
+        assert km.hartigan_stable_ and km.converged_
+        assert km.fit_info_["search_stable"]
+
+
+def _restored_fit(values, algo, max_iter, copy_x, **kw):
+    X = np.array(values)[:, None]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # copy_x=False, ConvergenceWarning
+        return HartiganKMeans(
+            3, algorithm=algo, init=X[[0, 1, 3]].copy(), n_init=1, random_state=0,
+            n_threads=1, copy_x=copy_x, max_iter=max_iter, order="index", **kw,
+        ).fit(X)  # fmt: skip
+
+
+STATUS_ALGOS = ["sequential", "hogwild", "smartigan*", "smartigan"]
+
+
+@pytest.mark.parametrize("copy_x", [True, False])
+@pytest.mark.parametrize("max_iter", [1, 2, 30])
+@pytest.mark.parametrize("algo", STATUS_ALGOS)
+@pytest.mark.parametrize("values", RESTORED_TIES)
+def test_status_follows_the_stopping_rules(values, algo, max_iter, copy_x):
+    """converged_, stop_reason and fit_info_ agree with the exact certificate
+    by the documented stopping rules (class Notes), also when it is decided
+    on the restored X (copy_x=False) or settles undecided points."""
+    km = _restored_fit(values, algo, max_iter, copy_x)
+    info = km.fit_info_
+    assert info["converged"] == km.converged_
+    assert info["hartigan_stable"] == info["search_stable"] == km.hartigan_stable_
+    stop = info["stop_reason"]
+    if algo == "smartigan":
+        assert km.converged_ == km.hartigan_stable_
+    elif stop in ("max_iter", "max_iter_at_fixed_point"):
+        assert km.converged_ == km.hartigan_stable_ == (stop == "max_iter_at_fixed_point")
+    else:
+        assert stop in ("converged", "certified") and km.converged_ and km.hartigan_stable_
+
+
+def test_status_on_the_restored_X():
+    km = _restored_fit([-1.0, -0.5, 0.0, 1.2], "smartigan", 1, False)
+    assert km.hartigan_stable_ and km.converged_
+    km = _restored_fit([-1.5, -1.0, -0.5, 1.2], "sequential", 1, False)
+    assert km.hartigan_stable_ and km.converged_
+    assert km.fit_info_["stop_reason"] == "max_iter_at_fixed_point"
+    km = _restored_fit([-1.2, -1.1, -1.0, 3.4], "sequential", 1, False)
+    assert not (km.hartigan_stable_ or km.converged_ or km.fit_info_["converged"])
+    assert km.fit_info_["stop_reason"] == "max_iter"
+
+
+def test_verbose_reports_the_restart_after_the_restored_check(capsys):
+    """With copy_x=False the "done" line of a restart comes after its
+    verification (and resumption) on the restored X."""
+    km = _restored_fit([-1.2, -1.1, -1.0, 3.4], "sequential", 30, False, verbose=True)
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if "init 0:" in ln]
+    assert "done" in lines[-1] and f"n_iter={km.n_iter_}" in lines[-1]
+    assert sum("done" in ln for ln in lines) == 1
+
+
 def test_is_hartigan_stable_exact_modes_agree():
     rng = np.random.default_rng(7)
     for t in range(20):

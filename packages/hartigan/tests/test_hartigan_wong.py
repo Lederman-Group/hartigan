@@ -4,14 +4,19 @@
 the extended engine ``_hwext`` against the published one.
 
 The bit-for-bit comparisons with R and the published program are in
-test_hartigan_wong_golden.py; the switch matrix in test_hw_switch_matrix.py.
+test_hartigan_wong_golden.py (one cluster: here, also against live R); the
+switch matrix in test_hw_switch_matrix.py.
 """
 
+import os
+import shutil
+import subprocess
 import warnings
 
 import numpy as np
 import pytest
 from hartigan_wong import engine as hwe
+from hartigan_wong import kmeans_hw
 from sklearn.exceptions import ConvergenceWarning
 
 from conftest import blobs
@@ -614,3 +619,120 @@ def test_reproducing_presets_return_the_programs_moments(algo):
     np.testing.assert_array_equal(km.fit_info_["withinss"], hw.withinss)
     assert km.fit_info_["tot_withinss"] == hw.tot_withinss
     assert km.inertia_ == hw.tot_withinss
+
+
+# --------------------------- one cluster with R's semantics ---------------------
+#: R runs MacQueen's algorithm for k = 1: ordinary data; a column whose mean
+#: R rounds differently from the compensated mean (R: centre 1e16, SSE 8);
+#: a single row (R accepts one centre there); large offsets
+K1_DATA = {
+    "normal_20x3": np.random.default_rng(0).standard_normal((20, 3)),
+    "1e16_column": np.array([[1e16], [1e16 + 2], [1e16 + 2]]),
+    "one_row": np.array([[1.0]]),
+    "offsets_200x4": np.random.default_rng(1).normal(size=(200, 4)) * [1, 1e-3, 1e3, 7]
+    + [1e8, 0.0, -1e12, 3.0],
+}
+
+
+@pytest.mark.parametrize("dtype", [np.float64, np.float32])
+@pytest.mark.parametrize("name", sorted(K1_DATA))
+def test_r_preset_one_cluster_is_kmeans_hw(name, dtype):
+    """``hartigan-wong-r`` with k = 1 returns ``kmeans_hw``'s one-cluster
+    result bit for bit: labels, centres, ``inertia_``, ``withinss``,
+    ``tot_withinss``, ``iter``, ``ifault`` (None), ``n_iter_`` and
+    ``converged_``, whatever the start and the number of restarts.  float32
+    data are read as their float64 values (as with more clusters); the
+    centres are returned in float32."""
+    X = K1_DATA[name].astype(dtype)
+    hw = kmeans_hw(X, X[:1], 10)
+    C = hw.centers.astype(dtype)
+    starts = ({}, {"init": "random", "n_init": 3}, {"init": X[-1:] + 1})
+    for kw in starts:
+        km = HartiganKMeans(1, algorithm="hartigan-wong-r", random_state=0, **kw).fit(X)
+        fi = km.fit_info_
+        np.testing.assert_array_equal(km.labels_, hw.cluster)
+        assert km.cluster_centers_.dtype == dtype
+        assert km.cluster_centers_.tobytes() == C.tobytes(), (kw, km.cluster_centers_, C)
+        assert km.inertia_ == hw.tot_withinss
+        assert fi["withinss"] == [float(hw.withinss[0])]
+        assert fi["tot_withinss"] == hw.tot_withinss
+        assert (fi["iter"], fi["ifault"]) == (hw.iter, hw.ifault) == (1, None)
+        assert (km.n_iter_, km.converged_) == (hw.n_iter, hw.converged)
+        assert [r["inertia"] for r in fi["restarts"]] == [hw.tot_withinss] * km.fit_info_["n_init"]
+
+
+def test_r_preset_one_cluster_examples():
+    """R's values: withinss filled in on ordinary data; R's centre 1e16 and
+    SSE 8 (not the compensated mean 1e16 + 2 and SSE 4); one row accepted,
+    k = n > 1 still R's error."""
+    km = HartiganKMeans(1, algorithm="hartigan-wong-r").fit(K1_DATA["normal_20x3"])
+    assert km.fit_info_["withinss"] == [km.inertia_] and km.inertia_ > 40
+    assert km.fit_info_["tot_withinss"] == km.inertia_
+    km = HartiganKMeans(1, algorithm="hartigan-wong-r").fit(K1_DATA["1e16_column"])
+    assert (km.cluster_centers_[0, 0], km.inertia_) == (1e16, 8.0)
+    km = HartiganKMeans(1, algorithm="hartigan-wong-r").fit([[1.0]])
+    assert (km.cluster_centers_[0, 0], km.inertia_, km.labels_.tolist()) == (1.0, 0.0, [0])
+    assert (km.fit_info_["iter"], km.fit_info_["ifault"]) == (1, None)
+    with pytest.raises(ValueError, match="must lie between 1 and nrow"):
+        HartiganKMeans(2, algorithm="hartigan-wong-r").fit([[0.0], [1.0]])
+    with pytest.raises(ValueError, match="IFAULT = 3"):
+        HartiganKMeans(1, algorithm="hartigan-wong-1979").fit([[1.0]])
+
+
+def test_dev_api_errors_r_reports_r_one_cluster_fields():
+    """The developer API with ``errors="r"``: R's ``withinss``,
+    ``tot_withinss``, ``iter`` and ``ifault`` for k = 1 (its centres and
+    inertia are the compensated moments, as with more clusters)."""
+    X = K1_DATA["1e16_column"]
+    hw = kmeans_hw(X, X[:1], 10)
+    r = hartigan_wong(X, 1, X[:1], errors="r")
+    np.testing.assert_array_equal(r["withinss"], hw.withinss)
+    assert r["tot_withinss"] == hw.tot_withinss
+    assert (r["iter"], r["ifault"]) == (1, None)
+
+
+RSCRIPT = os.environ.get("HK_RSCRIPT") or shutil.which("Rscript")
+
+
+@pytest.mark.skipif(RSCRIPT is None, reason="Rscript not available (set HK_RSCRIPT)")
+def test_r_preset_one_cluster_matches_live_r(tmp_path):
+    """``kmeans(x, 1)`` in live R on the one-cluster inputs, random problems
+    with offsets (the order of R's sums matters) and float32 data (R gets
+    their float64 values): centre, withinss, tot.withinss, iter and ifault
+    (NULL) bit for bit."""
+    rng = np.random.default_rng(20261227)
+    probs = [K1_DATA[name] for name in sorted(K1_DATA)]
+    for _ in range(12):
+        m, d = int(rng.integers(1, 60)), int(rng.integers(1, 6))
+        scale = 10.0 ** rng.integers(-3, 4, size=d)
+        offset = 10.0 ** rng.integers(0, 17, size=d) * rng.choice([-1.0, 1.0], size=d)
+        probs.append(rng.normal(size=(m, d)) * scale + offset)
+    probs += [K1_DATA["normal_20x3"].astype(np.float32), probs[-1].astype(np.float32)]
+    for i, X in enumerate(probs):
+        vals = np.asarray(X, dtype=np.float64).ravel()
+        (tmp_path / f"x{i}.txt").write_text("\n".join(map(float.hex, vals)) + "\n")
+    dims = ", ".join(str(X.shape[1]) for X in probs)
+    (tmp_path / "run.R").write_text(
+        f"""
+d <- c({dims})
+for (i in seq_along(d)) {{
+  x <- matrix(as.numeric(readLines(sprintf("x%d.txt", i - 1))), ncol = d[i], byrow = TRUE)
+  set.seed(i)
+  r <- kmeans(x, 1)
+  writeLines(c(sprintf("%a", c(r$centers, r$withinss, r$tot.withinss)), r$iter,
+               is.null(r$ifault)), sprintf("out%d.txt", i - 1))
+}}
+"""
+    )
+    subprocess.run([RSCRIPT, "--vanilla", "run.R"], cwd=tmp_path, check=True, timeout=600)
+    for i, X in enumerate(probs):
+        d = X.shape[1]
+        *hexes, it, null = (tmp_path / f"out{i}.txt").read_text().split()
+        centre = np.array([float.fromhex(v) for v in hexes[:d]])
+        withinss, tot = (float.fromhex(v) for v in hexes[d:])
+        km = HartiganKMeans(1, algorithm="hartigan-wong-r").fit(X)
+        fi = km.fit_info_
+        ctx = f"problem {i}, X {X.shape} {X.dtype}"
+        assert km.cluster_centers_.tobytes() == centre.astype(X.dtype).tobytes(), ctx
+        assert fi["withinss"] == [withinss] and fi["tot_withinss"] == tot == km.inertia_, ctx
+        assert (fi["iter"], fi["ifault"], null) == (int(it), None, "TRUE"), ctx

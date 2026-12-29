@@ -192,8 +192,8 @@ def test_backend_choice_record(capsys):
 
 
 def test_backend_choice_reports_failed_entry_points(monkeypatch):
-    """An entry point that fails to load (a UserWarning at discovery) is
-    listed under "auto" with its error."""
+    """An entry point that fails to load (a UserWarning at discovery, at the
+    line that called fit) is listed under "auto" with its error."""
     from hartigan import _backends
 
     class EP:
@@ -202,15 +202,57 @@ def test_backend_choice_reports_failed_entry_points(monkeypatch):
         def load(self):
             raise ImportError("missing dependency xyz")
 
+    real = _backends.metadata.entry_points
+
+    def entry_points(**kw):  # other libraries' groups (narwhals' plugins in fit) as they are
+        return [EP()] if kw.get("group") == "hartigan.backends" else real(**kw)
+
     monkeypatch.setattr(_backends, "_entry_points_loaded", False)
     monkeypatch.setattr(_backends, "_load_errors", {})
-    monkeypatch.setattr(_backends.metadata, "entry_points", lambda group=None: [EP()])
-    with pytest.warns(UserWarning, match="could not load hartigan backend 'broken-ep'"):
+    monkeypatch.setattr(_backends.metadata, "entry_points", entry_points)
+    with pytest.warns(UserWarning, match="could not load hartigan backend 'broken-ep'") as rec:
         km = HartiganKMeans(3, backend="auto", random_state=0).fit(blobs(n=100))
+    assert {w.filename for w in rec if "broken-ep" in str(w.message)} == {__file__}
     assert km.backend_ == "cpu"
     (row,) = [c for c in km.fit_info_["backend_choice"]["considered"] if c["name"] == "broken-ep"]
     assert row["priority"] is None and row["supports"] is None
     assert row["note"] == "entry point failed to load: ImportError: missing dependency xyz"
+
+
+def test_concurrent_first_use_registers_cpu_once(monkeypatch):
+    """Threads that use the registry for the first time at once all get the
+    one CPU backend (no "already registered" error)."""
+    import threading
+    import time
+
+    from hartigan import _backends
+
+    real = _backends.CPUBackend
+
+    def slow_cpu_backend():  # widen the window between the check and the registration
+        time.sleep(0.05)
+        return real()
+
+    monkeypatch.setattr(_backends, "_registry", {})
+    monkeypatch.setattr(_backends, "_entry_points_loaded", True)
+    monkeypatch.setattr(_backends, "CPUBackend", slow_cpu_backend)
+    barrier = threading.Barrier(8)
+    got, errors = [], []
+
+    def first_use():
+        barrier.wait()
+        try:
+            got.append(backends.get_backend("cpu"))
+        except Exception as exc:  # pragma: no cover - the failure being tested
+            errors.append(exc)
+
+    threads = [threading.Thread(target=first_use) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert len(got) == 8 and all(b is got[0] for b in got)
 
 
 def test_register_rejects_non_backend():
