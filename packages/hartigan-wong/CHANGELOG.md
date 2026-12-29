@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0a1] - unreleased
+## [Unreleased]
+
+### Documentation
+- README: installation without `--pre`; the platform table says which
+  platforms continuous integration tests.
+
+## [0.1.0a1] - 2026-12-25
 
 First release (alpha).
 
