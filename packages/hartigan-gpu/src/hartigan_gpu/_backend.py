@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import importlib.util
 import sys
@@ -28,6 +29,16 @@ _REFERENCE_PROBLEM = {
     "n_clusters": 1024,
     "weighted": False,
 }
+
+
+def _on_device(device):
+    """Make ``device`` the current CUDA device for the duration of a call (Triton
+    kernels, CUDA events and ``torch.cuda.synchronize()`` act on the current
+    device); the caller's current device is restored afterwards."""
+    import torch
+
+    dev = torch.device(device)
+    return torch.cuda.device(dev) if dev.type == "cuda" else contextlib.nullcontext()
 
 
 def _cuda_ready() -> bool:
@@ -126,7 +137,10 @@ class CUDABackend:
     name), ``compute_capability`` (e.g. ``"8.0"``; ``None`` off CUDA),
     ``storage``, ``placement``, ``precision``, ``kernels``,
     ``screen_tiles``, ``screened_rows``, ``exact_pairs``, ``time_s`` (on the
-    device), ``peak_memory_bytes`` (CUDA) and ``versions``
+    device), ``peak_memory_bytes`` (CUDA: PyTorch's peak allocated memory on
+    the device in this process, ``torch.cuda.max_memory_allocated``; it is not
+    reset by the fit, so call ``torch.cuda.reset_peak_memory_stats`` first to
+    measure one fit) and ``versions``
     (``hartigan-gpu``, ``torch``, ``triton`` or ``None``, ``cuda``: PyTorch's
     CUDA runtime), all plain Python values; ``fit_info_["phases"]`` shows
     which parts of the fit ran on the CPU.
@@ -263,8 +277,9 @@ class CUDABackend:
 
         lab = np.ascontiguousarray(labels, dtype=np.int32)
         t0 = time.perf_counter()
-        res = hogwild(X, sample_weight, lab, int(n_clusters), dict(params), callback, mu,
-                      self.options)  # fmt: skip
+        with _on_device(self.options["device"]):
+            res = hogwild(X, sample_weight, lab, int(n_clusters), dict(params), callback, mu,
+                          self.options)  # fmt: skip
         total = time.perf_counter() - t0
         if isinstance(res.info.get("gpu"), dict):
             res.info["gpu"].update(_runtime(self.options["device"]))
@@ -288,7 +303,8 @@ class CUDABackend:
             return None
         from ._assign import assign_nearest
 
-        return assign_nearest(X, C, mu, self.options)
+        with _on_device(self.options["device"]):
+            return assign_nearest(X, C, mu, self.options)
 
     def hartigan_classify(self, X, sample_weight, labels, n_clusters, *, shifted, mu=None,
                           n_threads=None):  # fmt: skip
@@ -315,7 +331,8 @@ class CUDABackend:
             raise ValueError("partition has an empty cluster")
         from ._decide import classify_rows
 
-        return classify_rows(X, sample_weight, lab, k, bool(shifted), mu, self.options)
+        with _on_device(self.options["device"]):
+            return classify_rows(X, sample_weight, lab, k, bool(shifted), mu, self.options)
 
     def __repr__(self) -> str:
         opts = ", ".join(f"{k}={v!r}" for k, v in self.options.items())
