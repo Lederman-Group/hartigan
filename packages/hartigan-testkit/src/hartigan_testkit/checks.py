@@ -68,6 +68,7 @@ TIE_RTOL_F32 = 1e-5
 FLOAT64_RTOL = 1e-9
 _U = 2.0**-53
 _TINY = 2.0**-1074
+_NORMAL = 2.0**-1022  # smallest normal: below it no relative error bound holds
 
 
 def _prep(
@@ -169,6 +170,14 @@ def _fraction_sums(
     return Wf, Sf
 
 
+def _float_or_inf(v: Fraction) -> float:
+    """``float(v)`` for ``v >= 0``, or ``inf`` beyond the float range."""
+    try:
+        return float(v)
+    except OverflowError:
+        return float("inf")
+
+
 def _filter(
     X: np.ndarray, lab: np.ndarray, w: np.ndarray, C: np.ndarray, Wfl: np.ndarray, pinned: Any
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -179,9 +188,12 @@ def _filter(
     coordinate, ``t^ = fl(x - C)`` is within ``e = u|C| + u|t^| + tiny`` of the
     exact ``t``, so ``|t^2 - t^^2| <= e (2|t^| + e)``; the computed sum of the
     ``fl(t^^2)`` is within ``gamma_d`` of ``sum t^^2``; the computed factors
-    are within ``6u`` of the exact ones.  Returns ``(ins, e_ins, rem, e_rem)``
-    with ``|exact - computed| <= e`` (doubled for the rounding of the bound
-    itself); NaN/inf (overflow) means "unknown"."""
+    are within ``6u`` of the exact ones (if they and the weight ratios are
+    normal numbers; a subnormal or zero one is "unknown").  An infinite
+    ``Wfl`` (a total weight beyond the float range) is "unknown" too.
+    Returns ``(ins, e_ins, rem, e_rem)`` with ``|exact - computed| <= e``
+    (doubled for the rounding of the bound itself); NaN/inf (overflow) means
+    "unknown"."""
     n, d = X.shape
     k = C.shape[0]
     gam = d * _U / (1 - d * _U)
@@ -194,9 +206,11 @@ def _filter(
             e = _U * np.abs(C[j]) + _U * at + 2 * _TINY
             D = np.einsum("ij,ij->i", t, t)
             errD = (e * (2 * at + e)).sum(axis=1) + gam * (t * t).sum(axis=1) + d * _TINY
-            f = w * (Wfl[j] / (Wfl[j] + w))
+            r = Wfl[j] / (Wfl[j] + w)
+            f = w * r
             ins[:, j] = f * D
             eins[:, j] = 2.0 * (f * (errD + 7 * _U * D)) + 2 * _TINY
+            eins[~((r >= _NORMAL) & (f >= _NORMAL)), j] = np.inf  # no relative bound
             if Wfl[j] == 0:
                 ins[:, j] = 0.0
                 eins[:, j] = 0.0
@@ -204,6 +218,7 @@ def _filter(
         remw = Wa - w
         ok = ~pinned & (remw > 8 * _U * Wa)
         fa = np.where(ok, w * (Wa / np.where(ok, remw, 1.0)), np.nan)
+        fa[~(fa >= _NORMAL)] = np.nan  # subnormal or zero: no relative bound
         rf = 6 * _U + 4 * _U * Wa / np.where(ok, remw, 1.0)
         Ca = C[lab]
         t = X - Ca
@@ -237,15 +252,17 @@ def hartigan_violations(
     pinned = (w == 0) | (npos[lab] <= 1)
     C = np.array([[float(Sf[j][q] / Wf[j]) if Wf[j] else 0.0 for q in range(d)] for j in range(k)])
     C = C.reshape(k, d)
-    Wfl = np.array([float(v) for v in Wf])
+    Wfl = np.array([_float_or_inf(v) for v in Wf])  # inf: decided in rational arithmetic
     ins, eins, rem, erem = _filter(X, lab, w, C, Wfl, pinned)
     fac = 1.0 - rtol
     rows = np.arange(n)
     with np.errstate(invalid="ignore"):
         lo_thr = (rem - erem) * fac  # exact threshold >= lo_thr (rtol tiny vs. rounding)
         hi_thr = (rem + erem) * fac
-        sure = ins + eins < lo_thr[:, None]
-        maybe = ~(ins - eins >= hi_thr[:, None])
+        lo_ins = ins - eins
+        # an overflowed (inf) lower bound is not a bound: undecided
+        sure = (ins + eins < lo_thr[:, None]) & (lo_thr < np.inf)[:, None]
+        maybe = ~((lo_ins >= hi_thr[:, None]) & (lo_ins < np.inf))
     sure[rows, lab] = False
     maybe[rows, lab] = False
     out = sure.any(axis=1)

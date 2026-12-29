@@ -5,6 +5,8 @@
 # code: Copyright (c) 2007-2026 The scikit-learn developers.  All rights
 # reserved.  Licensed under the BSD 3-Clause License; the full text is in
 # LICENSES/scikit-learn-BSD-3-Clause.txt of the hartigan-testkit distribution.
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -53,6 +55,48 @@ def test_weighted_delta_matches_sse_change():
             assert sse(X, new, 4, w) - sse(X, lab, 4, w) == pytest.approx(
                 delta[i, j], rel=1e-9, abs=1e-12
             )
+
+
+def _fraction_violations(X, lab, k, w):
+    """Textbook definition in rational arithmetic (1-d, tiny problems)."""
+    x = [Fraction(float(v)) for v in np.ravel(X)]
+    wf = [Fraction(float(v)) for v in w]
+    W = [sum((wf[i] for i in range(len(x)) if lab[i] == j), Fraction(0)) for j in range(k)]
+    S = [sum((wf[i] * x[i] for i in range(len(x)) if lab[i] == j), Fraction(0)) for j in range(k)]
+    out = []
+    for i in range(len(x)):
+        a = lab[i]
+        if W[a] - wf[i] <= 0:  # pinned
+            out.append(False)
+            continue
+        stay = wf[i] * W[a] / (W[a] - wf[i]) * (x[i] - S[a] / W[a]) ** 2
+        out.append(
+            any(
+                wf[i] * W[j] / (W[j] + wf[i]) * (x[i] - S[j] / W[j]) ** 2 < stay
+                for j in range(k)
+                if j != a
+            )
+        )
+    return np.array(out)
+
+
+@pytest.mark.parametrize(
+    ("values", "weights"),
+    [
+        ([0.0, 10.0, 30.0], [5e-324] * 3),  # factors round to 0 or 2^-1074
+        ([0.0, 1e-40, 1e150], [1e170, 1e170, 1e-200]),  # W_b/(W_b + w) below normal
+        ([0.0, 1.0, 2.0], [1e308] * 3),  # a total weight beyond the float range
+        ([0.0, 1.0, 2.0], [1e308, 1e308, 1.0]),
+    ],
+)
+def test_weights_at_the_float_limits(values, weights):
+    """Factors without a relative error bound (subnormal or zero) and
+    totals beyond the float range leave the float filter undecided; the
+    rational arithmetic decides."""
+    X = np.array(values)[:, None]
+    lab = np.array([0, 0, 1])
+    want = _fraction_violations(X, lab, 2, weights)
+    np.testing.assert_array_equal(hartigan_violations(X, lab, sample_weight=weights), want)
 
 
 def test_singletons_are_pinned():
@@ -112,3 +156,28 @@ def test_fixed_point_capability_selects_the_check():
     flt = SimpleNamespace(fixed_point="float64")
     assert fixed_point_violations(exact, X, lab)[1]
     assert fixed_point_violations(flt, X, lab)[1] == float64_violations(X, lab)[1]
+
+
+@pytest.mark.parametrize(
+    ("X", "weight", "rtol", "want"),
+    [
+        ([1e152, 5e152, 0.0], 1e5, 0.0, [True, False, False]),
+        ([1e151, 3e151, 2.4e151], 1e6, 0.0, [True, True, False]),
+        ([1e151, 3e151, 2.4e151], 1e6, 0.9, [False, True, False]),
+    ],
+)
+def test_costs_beyond_the_float_range(X, weight, rtol, want):
+    """Removal and insertion costs that overflow float64 are decided
+    exactly (weights 1e5 / 1e6: removal costs above 2**1024); before, an
+    infinite bound excluded the first violation (``inf >= inf``) or
+    reported a transfer that does not improve by the ``rtol`` share."""
+    X = np.array(X)[:, None]
+    w = np.full(3, weight)
+    x, f = [Fraction(v) for v in X[:, 0]], Fraction(w[0])
+    c0 = (x[0] + x[1]) / 2
+    exact = [
+        (f / 2 * (x[i] - x[2]) ** 2 < (1 - Fraction(rtol)) * 2 * f * (x[i] - c0) ** 2)
+        for i in (0, 1)
+    ]
+    assert [*exact, False] == want
+    assert hartigan_violations(X, [0, 0, 1], 2, sample_weight=w, rtol=rtol).tolist() == want

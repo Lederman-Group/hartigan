@@ -16,19 +16,23 @@ import os
 
 from hypothesis import HealthCheck, settings
 
+_SUPPRESS = [HealthCheck.too_slow]
+if hasattr(HealthCheck, "differing_executors"):  # not in older hypothesis 6.x
+    _SUPPRESS.append(HealthCheck.differing_executors)
+
 settings.register_profile(
     "hk-ci",
     max_examples=40,
     deadline=None,
     print_blob=True,  # a failure prints @reproduce_failure (kept in CI logs)
-    suppress_health_check=[HealthCheck.too_slow, HealthCheck.differing_executors],
+    suppress_health_check=_SUPPRESS,
 )
 settings.register_profile(
     "hk-thorough",
     max_examples=2000,
     deadline=None,
     print_blob=True,
-    suppress_health_check=[HealthCheck.too_slow, HealthCheck.differing_executors],
+    suppress_health_check=_SUPPRESS,
 )
 settings.load_profile(os.environ.get("HK_HYPOTHESIS_PROFILE", "hk-ci"))
 
