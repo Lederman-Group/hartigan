@@ -32,16 +32,16 @@ not been tested on other systems).
 
 | command | what it installs | where `HartiganKMeans` can run |
 |---|---|---|
-| `pip install --pre hartigan` | `hartigan`, `hartigan-wong`, NumPy, SciPy, scikit-learn, joblib, threadpoolctl | CPU |
-| `pip install --pre hartigan-gpu` | the above plus the `hartigan-gpu` plug-in (small, pure Python). **Not** PyTorch or Triton | GPU if PyTorch ≥ 2.6 is already installed (Triton ≥ 3.2 for the fast kernels; PyTorch's Linux wheels bring it, without it slower PyTorch kernels run); without PyTorch, CPU only: `backend="cuda"` raises an error saying what to install |
-| `pip install --pre "hartigan-gpu[cuda]"` | the above plus PyTorch ≥ 2.6 and Triton ≥ 3.2 from PyPI, if they are missing or older (PyPI's Linux build of PyTorch with its CUDA libraries, several GB) | GPU |
-| `pip install --pre "hartigan[cuda]"` | exactly the same as `"hartigan-gpu[cuda]"` | GPU |
+| `pip install hartigan` | `hartigan`, `hartigan-wong`, NumPy, SciPy, scikit-learn, joblib, threadpoolctl | CPU |
+| `pip install hartigan-gpu` | the above plus the `hartigan-gpu` plug-in (small, pure Python). **Not** PyTorch or Triton | GPU if PyTorch ≥ 2.6 is already installed (Triton ≥ 3.2 for the fast kernels; PyTorch's Linux wheels bring it, without it slower PyTorch kernels run); without PyTorch, CPU only: `backend="cuda"` raises an error saying what to install |
+| `pip install "hartigan-gpu[cuda]"` | the above plus PyTorch ≥ 2.6 and Triton ≥ 3.2 from PyPI, if they are missing or older (PyPI's Linux build of PyTorch with its CUDA libraries, several GB) | GPU |
+| `pip install "hartigan[cuda]"` | exactly the same as `"hartigan-gpu[cuda]"` | GPU |
 
 PyTorch is not a plain dependency of `hartigan-gpu` because PyTorch is built
 per CUDA version: pip would otherwise replace a PyTorch installed for your
 CUDA setup with PyPI's default build.  Recommended: install PyTorch for your
 CUDA version from [pytorch.org](https://pytorch.org), then
-`pip install --pre hartigan-gpu`.  The `[cuda]` extra is a shortcut for a
+`pip install hartigan-gpu`.  The `[cuda]` extra is a shortcut for a
 machine without PyTorch.  The GPU backend is Linux only for now, and it runs
 only when selected: `backend="cuda"`, or the opt-in `backend="auto"` (the
 GPU for large problems only); the default `backend="cpu"` never uses it.

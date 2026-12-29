@@ -7,7 +7,7 @@ agreement, and a shared benchmark harness.  Pure Python; MIT, with tests
 ported from scikit-learn under BSD-3-Clause.
 
 ```bash
-pip install --pre hartigan-testkit                 # alpha releases need --pre
+pip install hartigan-testkit
 pip install -e packages/hartigan-testkit          # or in a repository checkout
 pytest --hk-list-adapters                          # what is installed + capability matrix
 pytest --pyargs hartigan_testkit.tests --hk-impl 'hartigan.*'      # test one package
@@ -155,7 +155,13 @@ with `-m`, e.g. `-m "hk_oracle or hk_pathology"`.
 
 Other options: `--hk-fixtures-dir DIR` (sets `$HARTIGAN_TESTKIT_FIXTURES`) to
 use another copy of the fixtures; `--hk-report FILE` writes per-adapter
-outcome and skip counts as JSON.
+outcome and skip counts as JSON (outcomes as in pytest's summary: an error
+in a test's setup or teardown counts as `error`).  A test counts once for
+each adapter it runs (its `hk_adapter` parameter and both adapters of an
+`hk_adapter_pair`), so the counts of all adapters can add up to more than
+the number of tests; the report describes every counted adapter and is
+written for every run, also when no test ran an adapter (when the adapter
+selection fails, without adapters and with the error under `error`).
 
 ## R oracle fixtures
 
