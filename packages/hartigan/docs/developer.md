@@ -141,8 +141,7 @@ on CRAN).
      and tags: *Selected*, only the tag pattern `hartigan*-v*`.
 2. **Trusted publishers.** On [TestPyPI](https://test.pypi.org) and on
    [PyPI](https://pypi.org) (separate accounts): Account → Publishing →
-   *Add a new pending publisher* → GitHub, once per package and site
-   (eight in all):
+   *Add a new pending publisher* → GitHub, for each package and site:
 
    | field | value |
    |---|---|
@@ -152,9 +151,15 @@ on CRAN).
    | Workflow name | `release.yml` |
    | Environment name | `testpypi` on TestPyPI, `pypi` on PyPI |
 
-   A pending publisher does not reserve the name: the project is created by
-   the first upload.  Once a project exists, add further publishers under
-   the project's *Publishing* settings instead.
+   A site keeps only one pending publisher for the same repository,
+   workflow and environment, so set up one package at a time, in the
+   release order: add its pending publisher, release it (the first upload
+   creates the project and turns the pending publisher into the project's
+   publisher), then add the next package's.  Add the publisher before
+   approving the upload: an upload without one fails with
+   `invalid-publisher` (add it, then re-run the failed job).  A pending
+   publisher does not reserve the name.  Once a project exists, add
+   further publishers under the project's *Publishing* settings instead.
 3. Optional: Settings → Rules → a tag ruleset for `hartigan*-v*` so that
    only maintainers can create or delete release tags.
 
@@ -175,8 +180,8 @@ on CRAN).
 
    ```bash
    python -m venv hk-test && . hk-test/bin/activate
-   pip install --pre --index-url https://test.pypi.org/simple/ \
-       --extra-index-url https://pypi.org/simple/ hartigan hartigan-testkit
+   pip install --index-url https://test.pypi.org/simple/ \
+       --extra-index-url https://pypi.org/simple/ "hartigan==<version>" hartigan-testkit
    python -c "import hartigan; print(hartigan.__version__)"
    pytest --pyargs hartigan_testkit.tests --hk-impl 'hartigan.*'
    ```
@@ -184,16 +189,19 @@ on CRAN).
 5. Tag the release commit and push the tag:
 
    ```bash
-   git tag -a hartigan-v0.1.0a1 -m "hartigan 0.1.0a1"
+   git tag hartigan-v0.1.0a1
    git push origin hartigan-v0.1.0a1
    ```
+
+   (A lightweight tag; an annotated tag, `git tag -a`, also records the
+   tagger's name and email.)
 
    `release.yml` checks the version, builds and tests, uploads to TestPyPI
    (files a rehearsal of the same version already uploaded are kept) and
    installs from there.
 6. Promote: the PyPI upload waits for a reviewer of the `pypi` environment
    (the run's page → *Review deployments* → approve).  Afterwards check
-   `pip install --pre hartigan` in a fresh environment.
+   `pip install hartigan` in a fresh environment.
 
 A version cannot be uploaded twice: if a release fails after its upload,
 fix it and release the next version (e.g. `0.1.0a2`) from a new tag.

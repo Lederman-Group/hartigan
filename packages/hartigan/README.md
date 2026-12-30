@@ -35,12 +35,12 @@ this package adds.
 ## Installation
 
 ```bash
-pip install --pre hartigan            # alpha releases need --pre; includes hartigan-wong
-pip install --pre "hartigan[cuda]"    # plus the CUDA backend hartigan-gpu (Linux only)
+pip install hartigan                  # includes hartigan-wong
+pip install "hartigan[cuda]"          # plus the CUDA backend hartigan-gpu (Linux only)
 ```
 
-Wheels are built for Linux, macOS and Windows (only Linux x86-64 has been
-tested so far).  From a checkout (needs a C compiler):
+Wheels are built for Linux, macOS and Windows; continuous integration tests
+Linux (x86-64, arm64), macOS (arm64, x86-64) and Windows (x86-64).  From a checkout (needs a C compiler):
 `pip install ./packages/hartigan-wong ./packages/hartigan`.
 
 Runtime dependencies: `numpy`, `scipy`, `scikit-learn`, `joblib`,
@@ -52,16 +52,16 @@ Build requirements (handled by pip): meson-python, Cython ≥ 3.0.8, NumPy ≥ 2
 
 | command | what it installs | where `HartiganKMeans` can run |
 |---|---|---|
-| `pip install --pre hartigan` | `hartigan`, `hartigan-wong`, NumPy, SciPy, scikit-learn, joblib, threadpoolctl | CPU |
-| `pip install --pre hartigan-gpu` | the above plus the `hartigan-gpu` plug-in (small, pure Python). **Not** PyTorch or Triton | GPU if PyTorch ≥ 2.6 is already installed (Triton ≥ 3.2 for the fast kernels; PyTorch's Linux wheels bring it, without it slower PyTorch kernels run); without PyTorch, CPU only: `backend="cuda"` raises an error saying what to install |
-| `pip install --pre "hartigan-gpu[cuda]"` | the above plus PyTorch ≥ 2.6 and Triton ≥ 3.2 from PyPI, if they are missing or older (PyPI's Linux build of PyTorch with its CUDA libraries, several GB) | GPU |
-| `pip install --pre "hartigan[cuda]"` | exactly the same as `"hartigan-gpu[cuda]"` | GPU |
+| `pip install hartigan` | `hartigan`, `hartigan-wong`, NumPy, SciPy, scikit-learn, joblib, threadpoolctl | CPU |
+| `pip install hartigan-gpu` | the above plus the `hartigan-gpu` plug-in (small, pure Python). **Not** PyTorch or Triton | GPU if PyTorch ≥ 2.6 is already installed (Triton ≥ 3.2 for the fast kernels; PyTorch's Linux wheels bring it, without it slower PyTorch kernels run); without PyTorch, CPU only: `backend="cuda"` raises an error saying what to install |
+| `pip install "hartigan-gpu[cuda]"` | the above plus PyTorch ≥ 2.6 and Triton ≥ 3.2 from PyPI, if they are missing or older (PyPI's Linux build of PyTorch with its CUDA libraries, several GB) | GPU |
+| `pip install "hartigan[cuda]"` | exactly the same as `"hartigan-gpu[cuda]"` | GPU |
 
 PyTorch is not a plain dependency of `hartigan-gpu` because PyTorch is built
 per CUDA version: pip would otherwise replace a PyTorch installed for your
 CUDA setup with PyPI's default build.  Recommended: install PyTorch for your
 CUDA version from [pytorch.org](https://pytorch.org), then
-`pip install --pre hartigan-gpu`.  The `[cuda]` extra is a shortcut for a
+`pip install hartigan-gpu`.  The `[cuda]` extra is a shortcut for a
 machine without PyTorch.  The GPU backend is Linux only for now, and it runs
 only when selected: `backend="cuda"`, or the opt-in `backend="auto"` (the
 GPU for large problems only); the default `backend="cpu"` never uses it.
@@ -202,7 +202,11 @@ gives a bit-identical partition to the same values in float64.  Details:
   returned `labels_` (for `"hartigan-wong-r"`: whether R's result is a fixed
   point; the search's own certificate is `fit_info_["search_stable"]`).
   With `tol > 0` the run may stop earlier (`hartigan_stable_` then says
-  whether it happens to be a fixed point).
+  whether it happens to be a fixed point).  Limit: with differences
+  between coordinates, or weights times coordinates, smaller than about
+  1e-150 but not zero, the check can in rare cases misjudge a transfer
+  (miss an improving one, or report one that does not improve); rescale
+  such data by a power of two.
 * **Identical decisions across engines.** The two engines of
   `"sequential"` (`engine="batched"` / `"pointwise"`) and all accelerations
   (live sets, Hamerly-type bounds, batched certificates, early abandoning)
@@ -406,12 +410,12 @@ use:
 | Algorithm | Cite |
 |---|---|
 | any | the software: R. R. Lederman, *hartigan: a reference collection of Hartigan k-means algorithms for Python*, 2026, https://github.com/lederman-group/hartigan |
+| high-dimensional motivation | R. R. Lederman, D. Silva-Sánchez, Z. Chen, G. Mordant, A. Balanov and T. Bendory, *The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It*, ICML 2026, arXiv:2602.09936 ([arXiv](https://arxiv.org/abs/2602.09936)) |
 | `hogwild` (CPU and `hartigan-gpu`) | A. Pfeffer, D. Silva-Sánchez, Z. Chen and R. R. Lederman, *Hogwild Hartigan k-means Clustering*, 2026, arXiv:2612.24756 ([arXiv](https://arxiv.org/abs/2612.24756)) |
 | `hartigan-wong*` | J. A. Hartigan and M. A. Wong, *Algorithm AS 136: A K-Means Clustering Algorithm*, Journal of the Royal Statistical Society, Series C (Applied Statistics) 28(1):100–108, 1979; for `hartigan-wong-r` also R Core Team, *R: A Language and Environment for Statistical Computing*, R Foundation for Statistical Computing, Vienna, Austria |
 | `smartigan`, `smartigan*` | F. Clément and S. Steinerberger, *An effective variant of the Hartigan k-means algorithm*, 2026, arXiv:2604.21798 ([arXiv](https://arxiv.org/abs/2604.21798)) |
 | batched engine (`engine="batched"`) | E. Raff and M. Slawinski, *A Batched Hartigan's k-Means Clustering*, NeurIPS 2026, arXiv:2611.01207 ([arXiv](https://arxiv.org/abs/2611.01207)) |
 | Hartigan's method (`sequential`) | J. A. Hartigan, *Clustering Algorithms*, Wiley, 1975; M. Telgarsky and A. Vattani, *Hartigan's method: k-means clustering without Voronoi*, AISTATS 2010 |
-| high-dimensional motivation | R. R. Lederman, D. Silva-Sánchez, Z. Chen, G. Mordant, A. Balanov and T. Bendory, *The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It*, ICML 2026, arXiv:2602.09936 ([arXiv](https://arxiv.org/abs/2602.09936)) |
 
 BibTeX for the software and the two papers of the group:
 
@@ -422,19 +426,19 @@ BibTeX for the software and the two papers of the group:
   year   = {2026},
   url    = {https://github.com/lederman-group/hartigan}
 }
-@article{pfeffer2026hogwild,
-  author  = {Pfeffer, Adar and Silva-S{\'a}nchez, David and Chen, Ziling and Lederman, Roy R.},
-  title   = {Hogwild {H}artigan k-means Clustering},
-  journal = {arXiv preprint arXiv:2612.24756},
-  year    = {2026},
-  url     = {https://arxiv.org/abs/2612.24756}
-}
 @inproceedings{lederman2026catastrophic,
   author    = {Lederman, Roy R. and Silva-S{\'a}nchez, David and Chen, Ziling and Mordant, Gilles and Balanov, Amnon and Bendory, Tamir},
   title     = {The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How {H}artigan's Algorithm Avoids It},
   booktitle = {Proceedings of the 43rd International Conference on Machine Learning (ICML)},
   year      = {2026},
   url       = {https://arxiv.org/abs/2602.09936}
+}
+@article{pfeffer2026hogwild,
+  author  = {Pfeffer, Adar and Silva-S{\'a}nchez, David and Chen, Ziling and Lederman, Roy R.},
+  title   = {Hogwild {H}artigan k-means Clustering},
+  journal = {arXiv preprint arXiv:2612.24756},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2612.24756}
 }
 ```
 

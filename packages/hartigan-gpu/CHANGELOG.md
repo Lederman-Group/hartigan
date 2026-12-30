@@ -4,7 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0a1] - unreleased
+## [0.1.0a2] - 2026-12-29
+
+Bug fixes.
+
+### Fixed
+- With a `device` that is not the current CUDA device (e.g.
+  `device="cuda:1"` while device 0 is current) the Triton kernels were
+  launched on the current device and failed; every kernel launch, event
+  and synchronisation now runs on the configured device.
+- A fit no longer resets the process-wide peak-memory counter of its
+  device; `fit_info_["gpu"]["peak_memory_bytes"]` is the device's peak
+  allocated memory in this process since the last reset
+  (`torch.cuda.max_memory_allocated`).
+
+### Changed
+- Requires `hartigan>=0.1.0a2` (was `>=0.1.0a1`).
+
+### Documentation
+- Installation without `--pre`.
+
+## [0.1.0a1] - 2026-12-25
 
 First release (alpha).  Linux only.
 

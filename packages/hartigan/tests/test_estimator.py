@@ -246,6 +246,63 @@ def test_init_array_and_callable(X_blobs):
         HartiganKMeans(2, init=lambda X, k, rs: X[:3]).fit(X_blobs)
 
 
+@pytest.mark.parametrize("kind", ["callable", "view"])
+@pytest.mark.parametrize("center", [True, False])
+def test_init_in_original_coordinates_with_copy_x_false(kind, center):
+    """A callable init sees the original values, and a view of X given as
+    init does not move with X, when X is centred in place (copy_x=False):
+    the result is that of copy_x=True."""
+    x0 = np.array([100.0, 101.0, 105.0, 106.0, 111.0])[:, None]
+    seen = []
+
+    def first_last(X, k, random_state):
+        seen.append(X.copy())
+        return X[[0, -1]]
+
+    fits = []
+    for copy_x in (True, False):
+        x = x0.copy()
+        init = first_last if kind == "callable" else x[:2]
+        km = HartiganKMeans(
+            2, init=init, n_init=1, order="index", random_state=2, n_threads=1,
+            copy_x=copy_x, center=center,
+        )  # fmt: skip
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)  # copy_x=False: centred in place
+            fits.append(km.fit(x))
+    a, b = fits
+    np.testing.assert_array_equal(b.labels_, a.labels_)
+    np.testing.assert_array_equal(a.labels_, [0, 0, 1, 1, 1])
+    assert b.inertia_ == a.inertia_ == pytest.approx(127 / 6, rel=1e-15)
+    np.testing.assert_array_equal(b.cluster_centers_, a.cluster_centers_)
+    assert b.fit_info_["n_refilled"] == a.fit_info_["n_refilled"] == 0
+    for X in seen:
+        np.testing.assert_array_equal(X, x0)
+
+
+def test_callable_init_gets_the_restart_init_stream():
+    """The callable receives, for restart r, the RandomState of the init
+    stream of restart r, with copy_x True and False."""
+    from hartigan._random import Streams, root_sequence
+
+    X = blobs(n=60, d=2, k=3, seed=4) + 50.0
+    for copy_x in (True, False):
+        draws = []
+
+        def init(Xa, k, random_state, draws=draws):
+            draws.append(random_state.randint(1 << 30, size=3).tolist())
+            return Xa[:k]
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            HartiganKMeans(3, init=init, n_init=3, random_state=7, copy_x=copy_x).fit(X.copy())
+        want = [
+            Streams(root_sequence(7), r).random_state("init").randint(1 << 30, size=3).tolist()
+            for r in range(3)
+        ]
+        assert draws == want
+
+
 def test_n_init_keeps_best(X_blobs):
     single = [
         HartiganKMeans(8, init="random", n_init=1, random_state=s).fit(X_blobs).inertia_
@@ -709,3 +766,36 @@ def test_huge_kmeans_plusplus_parameters_raise_value_error():
     for kw in ({"n_local_trials": 2**40}, {"n_threads": 2**40}):
         with pytest.raises(ValueError, match="2\\*\\*31"):
             kmeans_plusplus(X, 3, random_state=0, **kw)
+
+
+@pytest.mark.parametrize(
+    ("category", "fit"),
+    [
+        (UserWarning, lambda X: HartiganKMeans(3, copy_x=False, n_init=1).fit(X.copy())),
+        (RuntimeWarning, lambda X: HartiganKMeans(3, init=X[:3], n_init=2).fit(X)),
+        (
+            ConvergenceWarning,
+            lambda X: HartiganKMeans(20, init="random_partition", n_init=1, max_iter=1).fit(X),
+        ),
+        (UserWarning, lambda X: HartiganKMeans(3, copy_x=False, n_init=1).fit_transform(X.copy())),
+        (
+            ConvergenceWarning,
+            lambda X: (
+                HartiganKMeans(20, init="random_partition", n_init=1, max_iter=1)
+                .set_output(transform="default")
+                .fit_transform(X)
+            ),
+        ),
+    ],
+)
+def test_warnings_of_fit_point_at_the_callers_line(category, fit):
+    """A warning of fit is attributed to the line that called fit (here the
+    lambda in this file; also through scikit-learn's wrapper of
+    fit_transform), not to a frame of the package."""
+    X = blobs(n=2000, d=2, k=20, sep=1.0, seed=3)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit(X)
+    ours = [w for w in caught if issubclass(w.category, category)]
+    assert ours
+    assert {w.filename for w in ours} == {__file__}

@@ -217,8 +217,9 @@ check `km.backend_` or `fit_info_["backend_choice"]` after the fit.
 
 With `random_state=None` the fit draws its seed from NumPy's global
 `RandomState` and records it in `fit_info_["random_state"]` (the root
-`numpy.random.SeedSequence`: `entropy` and `spawn_key`).  The same data
-and parameters with that seed give the same result:
+`numpy.random.SeedSequence`: `entropy`, `spawn_key` and `pool_size`).  The
+same data and parameters with that seed give the same result (also for a
+`SeedSequence` or `Generator` passed as `random_state`):
 
 ```python
 km = HartiganKMeans(20, n_init=5, init="random").fit(X)

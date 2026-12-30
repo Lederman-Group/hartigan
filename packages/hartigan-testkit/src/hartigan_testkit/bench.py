@@ -113,6 +113,7 @@ def run_bench(
     """Yield one record per run (see module docstring)."""
     machine = machine_info()
     adapters = list(adapters)
+    threads = tuple(threads)  # reused for every case and adapter
     versions = {a.id: a.versions() for a in adapters}
     for case in cases:
         X, _ = DATASETS[case.dataset].load()

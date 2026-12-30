@@ -18,7 +18,7 @@ Importing this package does not import PyTorch; a run does.
 
 from ._backend import CUDABackend
 
-__version__ = "0.1.0a1"
+__version__ = "0.1.0a2"
 __all__ = ["CUDABackend", "__version__", "make_backend"]
 
 

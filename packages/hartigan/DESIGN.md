@@ -97,16 +97,22 @@ hartigan_wong     (dependency) the clean-room Hartigan-Wong engine
 
 1. Validate (`check_array`, dtype float32/float64 preserved; ints → float64;
    NaN/inf/complex/sparse rejected), validate weights (finite, ≥ 0).
-2. Centre (translation invariance; accuracy of `x − c`): the column means are
-   computed by the core in a fixed order; float64 data are centred in a copy
-   (in place with `copy_x=False`, with a warning, restored after the fit),
-   float32 data are *not* copied – the core reads `fl64(x) − μ` on the fly
-   (§3); reading float64 rows with an offset as well is slower on one thread
-   at high d, so the copy stays.  A `UserWarning`
-   reports columns where centring merges distinct values
-   (`_kmeans._warn_merged_values`).
-3. Drop zero-weight samples (they cannot influence any centroid); they are
-   labelled by their nearest centre at the end.
+2. Drop zero-weight samples (they cannot influence any centroid): every
+   later step sees the positive-weight rows only (a copy), and the positive
+   weights decide whether the weighted code paths run, so the fit equals
+   that of those rows alone.  The dropped samples are labelled by their
+   nearest centre at the end and add nothing to `inertia_` or `score`.
+3. Centre (translation invariance; accuracy of `x − c`): the column means of
+   the positive-weight rows are computed by the core in a fixed order;
+   float64 data are centred in a copy (with `copy_x=False` and no zero
+   weights in place, with a warning, restored after the fit), float32 data
+   are *not* copied – the core reads `fl64(x) − μ` on the fly (§3); reading
+   float64 rows with an offset as well is slower on one thread at high d,
+   so the copy stays.  A `UserWarning` reports columns where centring
+   merges distinct values (`_kmeans._warn_merged_values`).  A column holding
+   a value with `|x| ≥ 2¹⁰²²` keeps offset 0 (`|x − μ| ≤ 2 max|x|` could
+   overflow; a `RuntimeWarning`), decided before anything is modified, for
+   the copy and the in-place path alike.
 4. One root `SeedSequence` from `random_state` (§4). For each of `n_init`
    restarts: seed (greedy k-means++ / random rows / balanced random partition
    / array / callable; `init` stream) → nearest-centre partition → seeded
@@ -114,7 +120,12 @@ hartigan_wong     (dependency) the clean-room Hartigan-Wong engine
    budget → optional relocation rounds (§2.9).
 5. The returned moments come from the **original `X`**: `cluster_centers_`
    are the means of the partition (compensated sums of the original rows,
-   `partition_moments` of the built-in core), cast to `X.dtype`; final
+   `partition_moments` of the built-in core, the weights first scaled by a
+   power of two so that the largest is about 1: exact, and no sum of huge
+   weights or product of huge values and weights overflows, no tiny weight
+   underflows; a cluster whose mean or SSE is still not finite is
+   recomputed in rational arithmetic, `_exact.exact_moments`), cast to
+   `X.dtype`; final
    assignment step if the result is not a verified fixed point (§2.10);
    `inertia_` is the SSE of `labels_` about the centres; R's `withinss` of a
    centred Hartigan–Wong run are recomputed the same way.  Exception:
@@ -865,7 +876,8 @@ The exact cost `f_exact · ‖x̃_i − c_l‖²` lies in `[cost⁻, cost⁺]`.
 Differences from (b)–(d) of the other engines: ρ comes from 2 (not from
 (a)); `t_d` is also subtracted inside the lower root; ρ is inflated by
 `1 + 4u` in the upper bound; the factor's relative error is a flat `16u`
-(unit weights: the preset rejects sample weights); σ includes `s_d` and
+(unit weights: the preset accepts weights 0 and 1 only, and the zero-weight
+rows never reach the engine); σ includes `s_d` and
 `1 + 2⁻¹⁰`.
 
 **4. The rule.**  Point *i* in cluster *a*, candidate *b*:
@@ -969,7 +981,8 @@ is certainly improvable and every undecided point is shown in exact
 arithmetic to have no strictly improving transfer.  The exact check
 (`hartigan._exact`, pure NumPy + Python integers, no shared code or tolerance
 model with the engines) works on the caller's coordinates (for float64 input
-with `copy_x=False`, the centred copy):
+with `copy_x=False`, the search checks the centred copy and every restart's
+result is checked again, and finished, on the restored `X`):
 
 * floats are dyadic rationals, so `x = X 2^e`, `w = ω 2^f` with integers;
   cluster sums `S_j = Σ ω X` and `Ω_j = Σ ω` are exact integers, and the
@@ -978,7 +991,9 @@ with `copy_x=False`, the centred copy):
 * a float filter decides most pairs first: centroids from correctly rounded
   sums (`math.fsum`, |ĉ − c| ≤ 2u|ĉ|, plus `u Σ|w x|/W` with weights),
   per-pair error `|D − D̂| ≤ γ_d T + 2√T r + r² + d·2⁻¹⁰⁷⁴`
-  (`T ≥ ‖t̂‖²`, `r = ρ + u√T`), factors within `8u`, and the whole bound
+  (`T ≥ ‖t̂‖²`, `r = ρ + u√T`), factors within `8u` (normal numbers only:
+  a pair whose factor or weight ratio `W_b/(W_b + w)` is subnormal or 0 is
+  left undecided), and the whole bound
   doubled; exact integer sums are formed on demand for the clusters of the
   remaining pairs only.  Where a float sum overflows (coordinates or
   weights near the float64 maximum), the cluster's float view comes from
@@ -1117,8 +1132,9 @@ screen of `hogwild` (§3.3) may compute other values with another BLAS
 library, block size or thread count; it only removes clusters whose removal
 it proves, so no decision depends on them. Across operating
 systems/compilers we expect identical results as well (IEEE-754 operations
-only, correctly rounded `sqrt`, no libm calls in decisions) but this is only
-tested on Linux/GCC here. Results do differ between algorithms and between
+only, correctly rounded `sqrt`, no libm calls in decisions); continuous
+integration checks the golden results bit for bit on Linux (x86-64, arm64),
+macOS (arm64, x86-64) and Windows. Results do differ between algorithms and between
 `random_state`s, and k-means++ results differ from scikit-learn's (different
 RNG).
 
@@ -1160,7 +1176,8 @@ backend's answers and the optional `explain_preference`), and
 
 * Sparse input is not supported (dense only; `TypeError` like scikit-learn's
   dense-only estimators).
-* The `hartigan-wong*` algorithms support unit weights only.
+* The `hartigan-wong*` algorithms support unit weights only (weights 0 and 1:
+  zero weights remove samples).
 * Sample weights are not equivalent to repeated samples (transfers are
   per-sample) – scikit-learn's `KMeans` has the same documented exception.
 * The Hamerly-type single lower bound weakens for large *k*; Elkan-style
@@ -1178,22 +1195,19 @@ backend's answers and the optional `explain_preference`), and
 * Interrupts (Ctrl-C) are checked once per epoch/pass.
 * Squared distances that overflow (|x| ≳ 1e154) leave the points undecided
   for the exact check (§3.1(d)): correct, but slow.
-* Only Linux x86-64 has been built and tested by hand.  Continuous
-  integration (`.github/workflows/`) also builds and tests macOS (x86-64,
-  arm64), Windows and aarch64 Linux; those platforms count as unverified
-  until it has passed there.
+* Continuous integration (`.github/workflows/`) builds and tests Linux
+  (x86-64, arm64), macOS (x86-64, arm64) and Windows (x86-64); the GPU
+  backend is tested on CUDA devices outside it (§7, item 7).
 
 ## 7. Before 1.0
 
-1. Fix the platform issues continuous integration finds on macOS, Windows
-   and arm64; verify cross-platform bit-identity on a golden dataset.
-2. API review (parameter names `n_threads` vs `n_jobs`, `fit_info_` keys),
+1. API review (parameter names `n_threads` vs `n_jobs`, `fit_info_` keys),
    deprecation policy.
-3. Elkan-style bounds or a k-d/ball-tree pre-filter for large *k*; the
+2. Elkan-style bounds or a k-d/ball-tree pre-filter for large *k*; the
    GEMM screen of `hogwild` (§2.5) for the sequential engines; parallel-safe
    batch split; parallel exact evaluation of single points for huge *d*.
-4. Sparse CSR support (distances via norms + sparse dot, with care).
-5. Memory: the exact engines keep ~72 bytes/point of bookkeeping (live-set
+3. Sparse CSR support (distances via norms + sparse dot, with care).
+4. Memory: the exact engines keep ~72 bytes/point of bookkeeping (live-set
    clock, cached own distance, two bounds and their references, undecided
    flag, member index) and greedy k-means++ a transient
    n·(2 + ln k)·8-byte buffer; offer a low-memory mode. No algorithm copies
@@ -1202,9 +1216,9 @@ backend's answers and the optional `explain_preference`), and
    the Hartigan–Wong engines add at most a quarter of the input for their
    coordinate-major final sums (`tests/test_memory.py` bounds tracemalloc
    and peak RSS for every algorithm and dtype).
-6. Documentation site (API reference is generated with mkdocstrings; add
+5. Documentation site (API reference is generated with mkdocstrings; add
    tutorials and the benchmark report), logo.
-7. Security/robustness: fuzzing of the compiled entry points; ASan/UBSan in
+6. Security/robustness: fuzzing of the compiled entry points; ASan/UBSan in
    continuous integration (TSan already runs there, through
    `tools/concurrency/run_checks.sh`, for the Cython core).
-8. GPU tests in continuous integration on a schedule (needs a GPU runner).
+7. GPU tests in continuous integration on a schedule (needs a GPU runner).

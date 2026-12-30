@@ -24,7 +24,7 @@ is the one seeded by row `j` of the initial centres.
 ## Install
 
 ```
-pip install --pre hartigan-wong     # alpha releases need --pre
+pip install hartigan-wong
 ```
 
 Runtime dependency: NumPy only (≥ 1.23, a floor: no result depends on the
@@ -166,17 +166,17 @@ differs between platforms:
 | platform | `long double` | vs R on the same platform | vs the x86-64 fixtures |
 |---|---|---|---|
 | Linux x86-64, macOS x86-64 | 80-bit x87 (64-bit significand) | bit for bit | bit for bit |
-| macOS arm64 | binary64 (as R there) | bit for bit (expected) | sums within 1e-12 relative (expected) |
-| Linux aarch64 | binary128 (as R there) | bit for bit (expected) | sums within 1e-12 relative (expected) |
-| Windows (MSVC build) | binary64; R's mingw build uses 80-bit | sums within 1e-12 relative (expected) | sums within 1e-12 relative (expected) |
+| macOS arm64 | binary64 (as R there) | bit for bit (expected) | sums within 1e-12 relative |
+| Linux aarch64 | binary128 (as R there) | bit for bit (expected) | sums within 1e-12 relative |
+| Windows (MSVC build) | binary64; R's mingw build uses 80-bit | sums within 1e-12 relative (expected) | sums within 1e-12 relative |
 
 The package's golden tests compare the sums exactly where the platform's
 `long double` is x87 and within the tolerance of spec [HW-27] (relative
 1e-12; `betweenss` absolute 1e-12·`totss`) elsewhere; the live-R tests
 compare exactly when R and the package report the same `long double`
-precision.  Only Linux x86-64 has been verified; the other platforms are
-configured for cibuildwheel, and the entries marked "expected" follow from
-the arithmetic but have not been tested yet.
+precision.  Continuous integration runs the golden tests on every platform
+in the table and the live-R tests on Linux x86-64; the entries marked
+"expected" follow from the arithmetic but have not been tested.
 
 Verified on Linux x86-64: all 46 Hartigan–Wong runs of the R fixtures
 (R 4.6.2) bit for bit, including errors and warnings; every run of the
@@ -220,7 +220,7 @@ environment variable `HARTIGAN_WONG_SIMD=scalar|sse2/neon|avx2|avx512`).
 ## Testing
 
 ```
-pip install --pre "hartigan-wong[test]"   # pytest + hartigan-testkit
+pip install "hartigan-wong[test]"   # pytest + hartigan-testkit
 pytest --pyargs hartigan_testkit.tests --hk-impl 'hartigan_wong.*'
 pytest packages/hartigan-wong/tests        # golden, switch matrix, pathologies, live R
 ```

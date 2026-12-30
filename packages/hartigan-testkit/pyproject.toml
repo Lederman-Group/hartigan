@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hartigan-testkit"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Implementation-agnostic conformance tests (R oracle fixtures, ported scikit-learn KMeans tests, property tests) and benchmark harness for Hartigan-type k-means implementations"
 readme = "README.md"
 license = "MIT AND BSD-3-Clause"

@@ -10,7 +10,7 @@ setup = ["--vsenv"]
 
 [project]
 name = "hartigan"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Exact Hartigan-type k-means (sequential, Hartigan-Wong, multithreaded mini-batch, Smartigan) with a scikit-learn compatible API"
 readme = "README.md"
 license = "MIT"
@@ -44,7 +44,7 @@ classifiers = [
 [project.optional-dependencies]
 test = ["pytest>=7", "hypothesis>=6", "scipy", "threadpoolctl", "hartigan-testkit"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
-cuda = ["hartigan-gpu[cuda]>=0.1.0a1"]  # the CUDA backend (plug-in package)
+cuda = ["hartigan-gpu[cuda]>=0.1.0a2"]  # the CUDA backend (plug-in package)
 dev = ["hartigan[test,docs]", "ruff", "mypy", "build", "cibuildwheel", "twine"]
 
 [project.entry-points."hartigan_testkit.adapters"]

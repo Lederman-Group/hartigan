@@ -13,7 +13,86 @@ backend (`docs/what-runs-where.md`).
 `tests/test_golden_results.py` holds the results of fixed problems, so no
 such change goes unnoticed.
 
-## [0.1.0a1] - unreleased
+## [0.1.0a2] - 2026-12-29
+
+Bug fixes.
+
+### Changes that affect results
+- Samples with zero weight act as removed samples (every algorithm, any
+  `sample_weight` with zeros): a fit equals the fit of the positive-weight
+  rows alone, and `kmeans_plusplus` seeds on the positive-weight samples
+  only.  Before, zero-weight rows could change the result through the
+  centring offset or the sampler, and one whose squared distance overflowed
+  could make `inertia_` NaN.  (With `copy_x=False` and no zero weights `X` is centred in place,
+  so that fit can differ from the zero-padded one by rounding.)
+- `copy_x=False` (float64 data): an `init` array or callable received the
+  centred data, so the initial centres were translated twice; they now
+  use the original coordinates.  Each restart is also verified, and for
+  the algorithms that promise a fixed point finished, on the restored `X`
+  (one more classification pass per restart).
+- `algorithm="hartigan-wong-r"` with `n_clusters=1` returns R's result bit
+  for bit (centre, `inertia_`, `fit_info_["withinss"]` and
+  `["tot_withinss"]`) and, as R, accepts a single sample.
+- Data or weights at the limits of float64 (squared distances, or their
+  products with the weights, that overflow or fall below the float range,
+  e.g. coordinates beyond about 1e150 or below about 1e-150; weights whose
+  ratios or sums leave the float range; subnormal weights): the centring, `cluster_centers_`,
+  `inertia_` and the choice among restarts, `init="random"`, k-means++,
+  the refill of empty clusters, the final assignment step, `predict`,
+  `transform` and the exact check now give correct results where 0.1.0a1
+  could give NaN, `inf`, a wrong centre or nearest centre, seed one
+  location twice, crash (identical rows of 1e308), report a partition
+  that is not a fixed point as stable, or run extra exact rounds
+  (`n_iter_` can be lower).  Ordinary data and weights give the same
+  results as before.
+
+### Fixed
+- `hartigan_violations` and `is_hartigan_stable`: no nonexistent improving
+  transfer with subnormal or zero weight factors; `exact=False` no longer
+  overflows on a column holding a value with `|x| >= 2**1022` (it is not
+  centred, as in a fit).
+- `score(X, sample_weight=w)` leaves out zero-weight samples (one whose
+  squared distance overflowed gave NaN) and is exact where terms leave the
+  float range.
+- `converged_` and `fit_info_["stop_reason"]`, `["converged"]` and
+  `["hartigan_stable"]` follow the documented stopping rules with the
+  search's exact certificate (they could disagree with it, e.g. a stop at
+  `max_iter` on a verified fixed point).
+- `fit_info_["random_state"]` includes the root seed's `pool_size`, so fits
+  seeded with a `SeedSequence` of another pool size can be replayed.
+- The CPU backend is registered once when several threads use the backend
+  registry for the first time at once.
+- `fit`, `predict`, `transform`, `score`, `kmeans_plusplus` and
+  `hartigan_violations` work under `np.errstate(under="raise")` (mixed
+  extreme weights raised `FloatingPointError`): they run with underflow
+  ignored.  A callable `init` still runs with the caller's NumPy settings;
+  other code of the caller run inside them (e.g. a warning handler) sees
+  underflow ignored.
+- The exact check reads the data in small blocks: e.g. a fit on 128
+  identical rows of 8192 values used about 60 MiB on top of `X`, now
+  about 2 MiB.
+
+### Changed
+- The `hartigan-wong*` algorithms accept sample weights 0 and 1 (zero
+  weights remove samples); with zero weights `X` is no longer modified or
+  copied in full.
+- The `cuda` extra requires `hartigan-gpu>=0.1.0a2`.
+
+### Documentation
+- Installation without `--pre`; the platforms tested in continuous
+  integration; the release steps.
+- `random_state` accepts a `SeedSequence` or a `Generator`.
+- For float32 input: which centres `inertia_`, `cluster_centers_`,
+  `predict`, `transform` and `score` use, and which steps copy rows to
+  float64.
+- The limit of the exact check: with differences between coordinates, or
+  weights times coordinates, smaller than about 1e-150 but not zero, it
+  can in rare cases misjudge a transfer (as in 0.1.0a1); rescale such data
+  by a power of two.
+- Citing: the high-dimensional paper right after the software (README,
+  `CITATION.cff`).
+
+## [0.1.0a1] - 2026-12-25
 
 First release (alpha).
 

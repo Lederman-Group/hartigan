@@ -77,6 +77,17 @@ Loader: `hartigan_testkit.fixtures.load_hw_case`; tests:
 `test_hw_flavours.py` (adapters declare `Capabilities.hw_variants`); matrix:
 `python -m hartigan_testkit.oracle_report --flavours --hk-impl ...`.
 
+Testkit capabilities: every adapter of a switch combination -- the
+implementations' and the run-only `oracle.hw[...]` builds alike -- declares
+`exact` (a converged run ends at a Hartigan fixed point) only with
+`prec=f64` and `live` other than `burkardt` (D3; in binary32 the decisions
+are fixed points only up to single precision, and rounding the data can
+merge near-duplicate initial centres, an empty initial cluster, D1), and
+`monotone` only with `prec=f64`.  The general fixed-point and monotonicity
+tests skip the other combinations; their runs stay compared directly with
+the recorded outputs (`test_hw_flavours.py`) and, in `hartigan-wong`'s
+suite, with the oracle builds on random problems.
+
 How often the switches matter on the 42 completed R-fixture inputs (vs the R
 flavour): `live=burkardt` and `live=off` never changed labels or iterations;
 `cap=none` differs only where R hits its cap (2 runs; the uncapped code never

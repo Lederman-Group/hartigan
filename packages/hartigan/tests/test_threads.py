@@ -341,7 +341,10 @@ def test_threadpool_limits_are_per_thread():
     tb.start()
     ta.join()
     tb.join()
-    assert seen == {"A": min(2, base), "B": min(3, base), "B after": 0}, seen
+    # a threadpoolctl limit takes precedence over the default (OMP_NUM_THREADS
+    # included) and is capped by the usable CPUs only
+    cpus = _threads.cpu_count()
+    assert seen == {"A": min(2, cpus), "B": min(3, cpus), "B after": 0}, seen
     assert _hk_threads.get_limit() == 0
     assert _threads.default_threads() == base
     # a limit set in this thread is invisible to a new thread

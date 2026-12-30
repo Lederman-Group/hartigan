@@ -192,8 +192,6 @@ def hogwild(X, w, labels, k, params, callback, mu, opts) -> BackendResult:
     dev = torch.device(opts["device"])
     ops, kname = _kernels(dev, opts["kernels"])
     prec = resolve_precision(opts["precision"], d)
-    if dev.type == "cuda":
-        torch.cuda.reset_peak_memory_stats(dev)
     data = DeviceData(X, w, mu if X.dtype == np.float32 else None, dev, opts["storage"],
                       opts["placement"], opts.get("chunk_rows"))  # fmt: skip
     budget = opts.get("block_bytes") or (256 << 20 if dev.type != "cuda" else 1 << 30)

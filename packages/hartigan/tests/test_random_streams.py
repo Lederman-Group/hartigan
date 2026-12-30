@@ -60,6 +60,37 @@ def test_seedsequence_and_generator_accepted():
     HartiganKMeans(8, random_state=np.random.default_rng(1)).fit(X)
 
 
+@pytest.mark.parametrize(
+    "seed",
+    [
+        np.random.SeedSequence(1, pool_size=8),
+        np.random.SeedSequence(1, spawn_key=(3, 1), pool_size=16),
+        np.random.SeedSequence(1),
+        np.random.default_rng(4),
+        None,
+        11,
+    ],
+    ids=["pool8", "pool16-spawned", "seedsequence", "generator", "none", "int"],
+)
+def test_recorded_seed_replays_the_fit(seed):
+    """numpy.random.SeedSequence(**fit_info_["random_state"]) gives the same
+    streams (the pool size of the root included) and so the same fit."""
+    x = np.array([0.0, 1.0, 4.0, 5.0, 10.0])[:, None]
+    kw = {"init": "random", "n_init": 1, "order": "index", "n_threads": 1}
+    a = HartiganKMeans(2, random_state=seed, **kw).fit(x)
+    record = a.fit_info_["random_state"]
+    assert set(record) == {"entropy", "spawn_key", "pool_size"}
+    b = HartiganKMeans(2, random_state=np.random.SeedSequence(**record), **kw).fit(x)
+    np.testing.assert_array_equal(a.labels_, b.labels_)
+    assert a.inertia_ == b.inertia_
+    assert b.fit_info_["random_state"] == record
+    big = HartiganKMeans(8, init="random", n_init=3, random_state=seed).fit(X)
+    again = HartiganKMeans(8, init="random", n_init=3).set_params(
+        random_state=np.random.SeedSequence(**big.fit_info_["random_state"])
+    )
+    np.testing.assert_array_equal(again.fit(X).labels_, big.labels_)
+
+
 def test_child_streams_are_distinct_and_keyed():
     st = Streams(root_sequence(0), 0)
     keys = {p: st.key(p) for p in PURPOSES}

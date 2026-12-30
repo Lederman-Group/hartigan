@@ -31,7 +31,7 @@ from typing import Any
 import numpy as np
 
 from .adapter import Adapter, Capabilities
-from .checks import sq_distances
+from .checks import centroids, sq_distances
 from .datasets import init_centers_from_rows
 from .hw_variants import VARIANTS
 from .reference import sequential_hartigan
@@ -469,7 +469,10 @@ class OracleHWAdapter(Adapter):
     """The instrumented published AS 136 (run-only oracle build, not
     distributed) with one combination of switches; available when
     ``$HK_ORACLE_DIR`` points to its runner and the libraries are built
-    (``$HK_ORACLE_BUILD``)."""
+    (``$HK_ORACLE_BUILD``).  With ``prec=f32`` the centres and inertia are
+    reported in float64 from the labels (as the ``hartigan-wong`` adapters);
+    the program's own single-precision centres are in
+    ``info["program_centers"]``."""
 
     def __init__(self, v: dict) -> None:
         from .hw_variants import NAMED, variant_key
@@ -479,18 +482,24 @@ class OracleHWAdapter(Adapter):
         if v["prec"] != "f64":
             sw += f",prec={v['prec']}"
         is_r = key == NAMED["r"]
+        f64 = v["prec"] == "f64"
         super().__init__(
             id=f"oracle.hw[{sw}]",
             algorithm="hartigan-wong",
             package="AS 136 (1979, StatLib) oracle build",
             capabilities=Capabilities(
                 float32=True,
-                float32_as_float64=v["prec"] == "f64",
+                float32_as_float64=f64,
                 init_centers=True,
                 random_init=True,
                 orders=("index",),
-                exact=True,
-                monotone=True,
+                # Burkardt's live-set test can converge at a partition that is
+                # not a Hartigan fixed point (FLAVOURS.md D3); single-precision
+                # decisions are fixed points only up to binary32 rounding, and
+                # rounding to binary32 can merge near-duplicate initial centres
+                # (an empty initial cluster, D1) -- as the hartigan-wong adapters
+                exact=f64 and v["live"] != "burkardt",
+                monotone=f64,
                 sequential_class="hartigan-wong-as136" if is_r else None,
                 r_compatible=is_r,
                 fixed_point="float64",
@@ -578,6 +587,10 @@ class OracleHWAdapter(Adapter):
             )
         lab = o["labels"]
         C = o["centers"]
+        info: dict[str, Any] = {"ifault": o["ifault"]}
+        if self.v["prec"] != "f64":
+            info["program_centers"] = C  # the program's single-precision centres
+            C = centroids(X, lab, k)  # float64 means of the labels
         diff = X - C[lab]
         stop = {0: "converged", 2: "max_iter", 4: "quick_transfer_cap", 5: "oracle_safety_stop"}[
             o["ifault"]
@@ -589,7 +602,7 @@ class OracleHWAdapter(Adapter):
             "converged": o["ifault"] == 0,
             "inertia": float(np.einsum("ij,ij->", diff, diff)),
             "stop_reason": stop,
-            "info": {"ifault": o["ifault"]},
+            "info": info,
         }
 
 

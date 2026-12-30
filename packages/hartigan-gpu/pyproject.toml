@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hartigan-gpu"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "CUDA backend for hartigan: mini-batch ('hogwild') Hartigan k-means on GPUs, with decisions identical to the CPU engine"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Roy R. Lederman" }]
 requires-python = ">=3.10"
-# the hartigan releases of backend interface 1 (hartigan.backends.BACKEND_INTERFACE)
-dependencies = ["hartigan>=0.1.0a1,<0.2", "numpy>=1.23"]
+# the hartigan releases of backend interface 1 (hartigan.backends.BACKEND_INTERFACE), from 0.1.0a2
+dependencies = ["hartigan>=0.1.0a2,<0.2", "numpy>=1.23"]
 keywords = ["k-means", "clustering", "hartigan", "gpu", "cuda"]
 classifiers = [
   "Development Status :: 3 - Alpha",

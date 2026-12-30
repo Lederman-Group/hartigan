@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import dataclasses
 import functools
 import logging
@@ -12,9 +13,10 @@ import math
 import numbers
 import time
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from fractions import Fraction
+from typing import Any, Literal, TypeVar, cast
 
 import numpy as np
 from sklearn.base import (
@@ -27,7 +29,12 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.utils.validation import check_array, check_is_fitted
 
 from . import _dispatch, _hw, _threads, _version
-from ._backends import BackendResult, CPUBackend, choose_backend
+from ._backends import (
+    BackendResult,
+    CPUBackend,
+    _stacklevel,
+    choose_backend,
+)
 from ._random import Streams, root_sequence
 from ._relocate import relocation_round
 
@@ -160,10 +167,196 @@ def _validate_weights(sample_weight: Any, n_samples: int) -> np.ndarray | None:
     return w
 
 
+#: The smallest positive normal float64.
+_NORMAL_MIN = 2.0**-1022
+
+_F = TypeVar("_F", bound=Callable[..., Any])
+
+
+#: The caller's NumPy error settings, kept by :func:`_underflow_ignored` for
+#: the code of the caller that runs inside (a callable ``init``).  ``None``
+#: outside the package's public methods (and while a callable ``init`` runs).
+_CALLER_ERR: contextvars.ContextVar[dict[str, str] | None] = contextvars.ContextVar(
+    "_CALLER_ERR", default=None
+)
+
+
+def _underflow_ignored(f: _F) -> _F:
+    """``f`` run with NumPy underflow ignored (``np.errstate(under="ignore")``,
+    NumPy's default), also where the caller traps it: results below the
+    float range (subnormal or zero) are expected and handled.  ``f``
+    records the settings in effect where it is called, for the caller's
+    own code that it calls (a callable ``init``: :func:`_caller_errstate`).
+    Other code of the caller that runs inside (a warning or log handler, a
+    registered backend, compiled or not) runs with underflow ignored, like
+    ``f``; a public method it calls records those settings.  No wrapped
+    method's code calls another (``fit_predict``, ``fit_transform`` and
+    :func:`hartigan_kmeans` are not wrapped and call ``fit``), so every
+    call comes from the caller's code."""
+
+    @functools.wraps(f)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        token = _CALLER_ERR.set(np.geterr())
+        try:
+            with np.errstate(under="ignore"):
+                return f(*args, **kwargs)
+        finally:
+            _CALLER_ERR.reset(token)
+
+    return cast(_F, wrapper)
+
+
+@contextlib.contextmanager
+def _caller_errstate() -> Iterator[None]:
+    """``np.errstate`` with the settings of the caller of the public method
+    (see :func:`_underflow_ignored`).  A public method that the caller's code
+    calls inside records the settings of its own caller."""
+    saved = _CALLER_ERR.get() or np.geterr()
+    token = _CALLER_ERR.set(None)
+    try:
+        with np.errstate(**saved):
+            yield
+    finally:
+        _CALLER_ERR.reset(token)
+
+
+def _unit_scaled(w: np.ndarray) -> tuple[np.ndarray, int]:
+    """``(w * 2**-e, e)``: non-negative weights (not all zero) scaled by the
+    power of two that brings the largest into [1/2, 1).  Exact unless values
+    fall below the normal range (weights below ``2**(e - 1022)``)."""
+    e = math.frexp(float(w.max()))[1]
+    return np.ldexp(w, -e), e
+
+
 def _as_core_array(X: np.ndarray) -> np.ndarray:
     if X.dtype not in (np.float32, np.float64):
         X = X.astype(np.float64)
     return np.ascontiguousarray(X)
+
+
+#: k-means++ keeps its potentials ``w d**2``, and their sum over the rows,
+#: below ``2**_POT_TOP``; squared distances above ``2**-_D2_LOW`` if possible.
+_POT_TOP = 1016
+_D2_LOW = 1000
+
+
+def _column_range(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``(X.max(axis=0), X.min(axis=0))`` of a C-contiguous ``X``, reduced
+    over rows of about 1024 values (``m`` rows of ``X`` side by side, a
+    view): NumPy reduces a narrow array down its columns slowly (e.g. 20 ms
+    for 1e6 rows of 8 values, against 3 ms).  The same values (maxima and
+    minima are exact)."""
+    n, d = X.shape
+    m = max(1, 1024 // max(d, 1))
+    q = n - n % m
+    if m == 1 or q == 0 or not X.flags.c_contiguous:
+        return X.max(axis=0), X.min(axis=0)
+    B = X[:q].reshape(q // m, m * d)
+    hi = B.max(axis=0).reshape(m, d).max(axis=0)
+    lo = B.min(axis=0).reshape(m, d).min(axis=0)
+    if q < n:
+        hi = np.maximum(hi, X[q:].max(axis=0))
+        lo = np.minimum(lo, X[q:].min(axis=0))
+    return hi, lo
+
+
+def _log2_spread(X: np.ndarray, mu: np.ndarray | None) -> tuple[float | None, float]:
+    """``(log2 D, log2 max|x|)``: ``D`` the sum over the columns of the
+    squared column spreads (max - min), a bound on every squared distance
+    between rows (``None`` if every row is the same); ``max|x|`` of the
+    rows (minus ``mu``).  Two passes over ``X``, no copy."""
+    hi, lo = _column_range(X)
+    hi = np.asarray(hi, dtype=np.float64)
+    lo = np.asarray(lo, dtype=np.float64)
+    if mu is not None:
+        hi, lo = hi - mu, lo - mu
+    with np.errstate(under="ignore", over="ignore"):
+        r = hi / 2 - lo / 2  # half spreads: no overflow
+        big = max(float(np.abs(hi).max()), float(np.abs(lo).max()))
+        lbig = math.log2(big) if big > 0 else 0.0
+        rmax = float(r.max())
+        if not rmax > 0:
+            return None, lbig
+        e = math.frexp(rmax)[1]
+        return 2 + 2 * e + math.log2(float((np.ldexp(r, -e) ** 2).sum())), lbig
+
+
+def _seeding_inputs(
+    X: np.ndarray, w: np.ndarray | None, mu: np.ndarray | None, sums: bool = False
+) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """``(Xs, ws, mu_s)`` for the core's k-means++ and the refill of empty
+    clusters: the data and weights scaled by powers of two where the
+    potentials ``w d**2``, or their sum, would leave the float range.
+
+    Both draw in proportion to the potentials, so data scaled by ``2**-sx``
+    and weights by ``2**-sw`` (exact for normal values) give the draws of
+    the unscaled values.  Nothing is scaled down unless needed (ordinary
+    inputs: the draws of 0.1.0a1): weights whose largest is below 1/2 are
+    scaled up into [1/2, 1) (exact); the data (a float64 copy) only if the
+    squared distances (bounded by the column spreads) could overflow, just
+    enough, or are all below ``2**-1000``, up to about 1; the weights down
+    only as far as the potentials' sum needs, not taking a positive weight
+    below the normal range unless their own sum needs it (the rest by
+    scaling the data down).  ``sums`` (the refill, which forms the
+    clusters' weighted sums of the rows): the data also scaled down as far
+    as those sums need to stay finite."""
+    n = X.shape[0]
+    sw = 0
+    lw_max = lw_min = 0.0
+    if w is not None:
+        w_max, w_min = float(w.max()), float(w.min())
+        if not w_min > 0:  # zero weights (the refill): the smallest positive one
+            w_min = float(np.min(w, where=w > 0, initial=np.inf))
+        e_max = math.frexp(w_max)[1]
+        lw_max, lw_min = math.log2(w_max), math.log2(w_min)
+        sw = min(e_max, 0)  # up into [1/2, 1): exact
+    lD, lbig = _log2_spread(X, mu)
+    sx = 0
+    if lD is not None and lD > _POT_TOP - 16:
+        sx = math.ceil((lD - (_POT_TOP - 16)) / 2)  # squared distances stay finite
+    elif lD is not None and lD < -_D2_LOW:
+        sx = max(math.floor(lD / 2), math.ceil(lbig - 1021))  # up, coordinates finite
+    ln = math.log2(n)
+    lpot = ln + lw_max - sw + max(0.0 if lD is None else lD - 2 * sx, 0.0)
+    need = math.ceil(lpot - _POT_TOP)
+    if need > 0:
+        down = 0
+        if w is not None:
+            need_w = math.ceil(ln + lw_max - sw - _POT_TOP)  # the weights' own sum
+            down = max(need_w, min(need, math.floor(lw_min - sw + 1021)), 0)
+            sw += down
+        if need > down:
+            sx += math.ceil((need - down) / 2)
+    if sums:  # |sum of w x| <= sum(w) max|x| below 2**1021
+        sx = max(sx, math.ceil(ln + lw_max - sw + lbig - 1021))
+    ws = w if w is None or sw == 0 else np.ldexp(w, -sw)
+    if sx == 0:
+        return X, ws, mu
+    with np.errstate(under="ignore"):
+        R = np.asarray(X, dtype=np.float64)
+        if mu is not None:
+            R = R - mu  # the core's fl64(fl64(x) - mu)
+        return np.ldexp(R, -sx), ws, None
+
+
+def _kmeans_pp(
+    X: np.ndarray,
+    w: np.ndarray | None,
+    k: int,
+    key: Any,
+    trials: int,
+    threads: int,
+    mu: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """The core's k-means++ (greedy, ``trials`` local trials) on
+    :func:`_seeding_inputs`.  Returns ``(centers, indices)``, the centres
+    as float64 rows of ``X`` (minus ``mu``)."""
+    Xs, ws, mu_s = _seeding_inputs(X, w, mu)
+    centers, idx = _dispatch.core.kmeans_plusplus(Xs, ws, k, key, trials, threads, mu_s)
+    idx = np.asarray(idx)
+    if Xs is not X:
+        centers = _rows64(X, idx, mu)
+    return np.asarray(centers), idx
 
 
 def _rows64(X: np.ndarray, idx: np.ndarray, mu: np.ndarray | None) -> np.ndarray:
@@ -385,13 +578,61 @@ def _backend_codes(
             "the exact check uses the CPU core instead"
         )
         _log.warning(msg)
-        warnings.warn(msg, RuntimeWarning, stacklevel=2)
+        warnings.warn(msg, RuntimeWarning, stacklevel=_stacklevel())
         if failure is not None:
             failure.message = msg
         return None
     if rec is not None:
         rec.add("exact check", _device(be), time.perf_counter() - t0)
     return codes
+
+
+def _initial_centres(
+    init: Any, X: np.ndarray, k: int, root: np.random.SeedSequence, r: int
+) -> tuple[np.ndarray, float]:
+    """The initial centres of an array or callable ``init`` for restart
+    ``r``, in the original coordinates of ``X`` (the positive-weight rows), a
+    new float64 array, with the seconds the callable took.  The callable is
+    called as ``init(X, k, random_state)`` with the ``init`` stream of the
+    restart.  Taken before ``X`` is centred in place (see ``_fit``), so that
+    the callable sees the original values and a view of ``X`` given as
+    ``init`` does not move with it."""
+    t0 = time.perf_counter()
+    if callable(init):
+        with _caller_errstate():  # the caller's code, the caller's NumPy settings
+            raw = init(X, k, Streams(root, r).random_state("init"))
+    else:
+        raw = init
+    centers = np.array(check_array(raw, dtype=np.float64, input_name="init"), copy=True)
+    if centers.shape != (k, X.shape[1]):
+        raise _init_shape_error(centers.shape, k, X.shape[1])
+    return centers, time.perf_counter() - t0 if callable(init) else 0.0
+
+
+def _random_rows(gen: np.random.Generator, w: np.ndarray | None, n: int, k: int) -> np.ndarray:
+    """``k`` distinct rows of ``n``, drawn one after another, each with
+    probability proportional to its weight among the rows left (``w``
+    ``None``: uniform).  ``gen.choice(n, k, replace=False, p=ws / ws.sum())``
+    with ``ws`` the weights scaled by the power of two that brings the
+    largest into [1/2, 1) -- the same probabilities, bit for bit, as ``w /
+    w.sum()`` (the draws of 0.1.0a1), and for weights whose sum overflows
+    the draws of the same weights scaled down -- when every positive
+    probability is a normal float, so that all their ratios are accurate to
+    rounding.  Otherwise (weight ratios beyond the float range) the same
+    distribution from exponential keys in log space, which neither
+    underflow nor overflow: the ``k`` rows with the smallest ``log E_i -
+    log w_i`` (``E_i`` standard exponential; a zero weight is never
+    drawn)."""
+    if w is None:
+        return gen.choice(n, size=k, replace=False)
+    with np.errstate(under="ignore", over="ignore", invalid="ignore"):
+        ws = _unit_scaled(w)[0]
+        p = ws / ws.sum()
+        if p[w > 0].min() >= _NORMAL_MIN:
+            return gen.choice(n, size=k, replace=False, p=p)
+    with np.errstate(divide="ignore"):
+        keys = np.log(gen.standard_exponential(n)) - np.log(w)
+    return np.argpartition(keys, k - 1)[:k]
 
 
 def _init_labels(
@@ -402,7 +643,6 @@ def _init_labels(
     streams: Streams,
     n_threads: int,
     X_mean: np.ndarray,
-    X_orig: np.ndarray,
     mu: np.ndarray | None,
     hartigan_wong: bool = False,
     be: Any = None,
@@ -410,38 +650,36 @@ def _init_labels(
 ) -> tuple[np.ndarray, np.ndarray | None, int]:
     """Return ``(labels, init_centers, n_refilled)`` in centred coordinates.
 
-    ``labels`` is the nearest-centre partition with empty clusters refilled
+    ``init``: a string, or the restart's initial centres in the original
+    coordinates (:func:`_initial_centres`).  ``labels`` is the
+    nearest-centre partition with empty clusters refilled
     (``refill_empty``); ``init_centers`` is None for ``"random_partition"``.
     For the Hartigan-Wong engine, which assigns the points to the centres
     itself (and refills only on demand), ``labels`` is a placeholder when
     centres are returned.  All draws come from the ``init`` stream."""
-    n, d = Xc.shape
+    n = Xc.shape[0]
     k = n_clusters
     centers: np.ndarray
     if isinstance(init, str) and init == "random_partition":
         labels = (streams.generator("init").permutation(n) % k).astype(np.int32)
         return labels, None, 0
     if isinstance(init, str) and init == "k-means++":
-        centers, _ = _dispatch.core.kmeans_plusplus(
-            Xc, w, k, streams.key("init"), 2 + int(math.log(k)), n_threads, mu
-        )
+        centers, _ = _kmeans_pp(Xc, w, k, streams.key("init"), 2 + int(math.log(k)), n_threads, mu)
     elif isinstance(init, str) and init == "random":
-        p = None if w is None else w / w.sum()
-        idx = streams.generator("init").choice(n, size=k, replace=False, p=p)
+        idx = _random_rows(streams.generator("init"), w, n, k)
         centers = _rows64(Xc, np.sort(idx), mu)
-    else:
-        raw = init(X_orig, k, streams.random_state("init")) if callable(init) else init
-        centers = check_array(raw, dtype=np.float64, input_name="init")
-        if centers.shape != (k, d):
-            raise _init_shape_error(centers.shape, k, d)
-        centers = centers - X_mean
+    else:  # explicit centres (original coordinates)
+        centers = init - X_mean
     centers = np.ascontiguousarray(centers, dtype=np.float64)
     if hartigan_wong:
         return (np.arange(n) % k).astype(np.int32), centers, 0
     labels, _ = _assign(be, Xc, centers, n_threads, mu, rec, "init")
-    n_refilled = int(
-        _dispatch.core.refill_empty(Xc, w, labels, k, n_threads, streams.key("refill"), mu)
-    )
+    n_refilled = 0
+    if not np.bincount(labels, minlength=k).all():  # an empty cluster
+        Xr, wr, mur = _seeding_inputs(Xc, w, mu, sums=True)
+        n_refilled = int(
+            _dispatch.core.refill_empty(Xr, wr, labels, k, n_threads, streams.key("refill"), mur)
+        )
     return labels, centers, n_refilled
 
 
@@ -450,6 +688,12 @@ def _column_mean(X: np.ndarray, threads: int, core: Any) -> np.ndarray:
     storage and any thread count); zeros if they overflow."""
     mean = np.asarray(core.column_mean(X, threads), dtype=np.float64)
     return mean if np.all(np.isfinite(mean)) else np.zeros(X.shape[1])
+
+
+def _centres_in_place(X: np.ndarray, center: bool, copy_x: bool) -> bool:
+    """Whether :func:`_centre` centres ``X`` itself (float64, writeable,
+    ``copy_x=False``)."""
+    return bool(center) and not copy_x and X.dtype == np.float64 and bool(X.flags.writeable)
 
 
 def _centre(
@@ -464,23 +708,34 @@ def _centre(
     forms ``fl64(fl64(x) - mu)`` on the fly -- bit-identical to the float64
     path for the same values.  (Reading float64 rows with an offset as well
     was measured 7-30 % slower on one thread.)  Without centring ``X`` is
-    used as is.
+    used as is.  Columns holding a value with ``|x| >= 2**1022``, where ``x
+    - mean`` could overflow, keep offset 0 (a ``RuntimeWarning``), before
+    anything is modified.
     """
     f32 = X.dtype == np.float32
     if not center:
         zero = np.zeros(X.shape[1])
         return X, zero if f32 else None, zero, False
     X_mean = _column_mean(X, threads, _dispatch.core)
-    _warn_merged_values(X, X_mean)
+    small, huge = _column_ranges(X)  # |x - mean| <= 2 max|x| overflows only in huge
+    if huge.any():
+        X_mean = np.where(huge, 0.0, X_mean)
+        warnings.warn(
+            f"column(s) {np.flatnonzero(huge)[:10].tolist()} hold values with |x| >= 2**1022 "
+            "and are not centred (x - mean could overflow); rescale the data",
+            RuntimeWarning,
+            stacklevel=_stacklevel(),
+        )
+    _warn_merged_values(X, X_mean, small)
     if f32:
         return X, X_mean, X_mean, False
-    if copy_x or not X.flags.writeable:
+    if not _centres_in_place(X, center, copy_x):
         return np.ascontiguousarray(X - X_mean), None, X_mean, False
     warnings.warn(
         "copy_x=False: X is centred in place during the fit and restored afterwards; "
         "the restored values can differ from the original ones by rounding",
         UserWarning,
-        stacklevel=4,
+        stacklevel=_stacklevel(),
     )
     X -= X_mean
     return X, None, X_mean, True
@@ -489,22 +744,35 @@ def _centre(
 #: lost significant bits of a value (log2 of |x - mu| / |x|) from which the
 #: merge check of _warn_merged_values looks at a column
 _MERGE_CHECK_BITS = 26
+#: a column holding |x| >= _HUGE is not centred: |x - mean| could overflow
+_HUGE = 2.0**1022
 
 
-def _warn_merged_values(X: np.ndarray, mu: np.ndarray) -> None:
+def _column_ranges(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per column: the smallest nonzero ``|x|`` (``inf`` if none) and
+    whether some ``|x| >= _HUGE``, in blocks (bounded scratch memory; the
+    second test per column only in a block holding such a value)."""
+    rows = max(1, (1 << 16) // max(1, X.shape[1]))
+    small = np.full(X.shape[1], np.inf)
+    huge = np.zeros(X.shape[1], dtype=bool)
+    for i in range(0, X.shape[0], rows):
+        a = np.abs(X[i : i + rows], dtype=np.float64)
+        if a.max() >= _HUGE:
+            huge |= (a >= _HUGE).any(axis=0)
+        a[a == 0] = np.inf
+        np.minimum(small, a.min(axis=0), out=small)
+    return small, huge
+
+
+def _warn_merged_values(X: np.ndarray, mu: np.ndarray, small: np.ndarray) -> None:
     """``UserWarning`` if centring maps distinct values of a column to the
     same ``fl(x - mu)`` (e.g. 0, 1, 2, 3 next to 1e20: the search would see
     them as one point).  A value can lose at most about ``log2(1 + |mu| /
     |x|)`` bits, so only columns where that exceeds ``_MERGE_CHECK_BITS``
     for some value are checked, exactly (distinct values before and after).
+    ``small``: the smallest nonzero ``|x|`` per column (:func:`_column_ranges`).
     The results stay correct either way (moments and ``hartigan_stable_``
     are computed in the original coordinates); the search may stop earlier."""
-    rows = max(1, (1 << 16) // max(1, X.shape[1]))  # bounded scratch memory
-    small = np.full(X.shape[1], np.inf)
-    for i in range(0, X.shape[0], rows):
-        a = np.abs(X[i : i + rows], dtype=np.float64)
-        a[a == 0] = np.inf
-        np.minimum(small, a.min(axis=0), out=small)
     risky = np.flatnonzero(np.abs(mu) >= small * 2.0**_MERGE_CHECK_BITS)
     merged = [
         int(j)
@@ -518,8 +786,80 @@ def _warn_merged_values(X: np.ndarray, mu: np.ndarray) -> None:
             "moments and hartigan_stable_ are still exact for X.  Use center=False to search "
             "in the original coordinates.",
             UserWarning,
-            stacklevel=5,
+            stacklevel=_stacklevel(),
         )
+
+
+#: A float64 squared distance below ``d * 2**-968`` (``d`` features) can be
+#: off by more than ``2**-54`` of its value (terms below the normal range).
+_SURE_D2 = 2.0**-968
+
+
+def _fractions(A: np.ndarray) -> list[list[Fraction]]:
+    return [[Fraction(v) for v in row] for row in np.asarray(A, dtype=np.float64).tolist()]
+
+
+def _exact_sqdists(x: np.ndarray, centres: list[list[Fraction]]) -> list[Fraction]:
+    """Exact squared distances of the row ``x`` to every centre."""
+    xf = [Fraction(v) for v in np.asarray(x, dtype=np.float64).tolist()]
+    return [sum(((a - b) ** 2 for a, b in zip(xf, c, strict=True)), Fraction(0)) for c in centres]
+
+
+def _to_float(q: Fraction) -> float:
+    try:
+        return float(q)
+    except OverflowError:
+        return math.inf
+
+
+def _sqrt_fraction(q: Fraction) -> float:
+    """``sqrt(q)`` of an exact non-negative rational, in float64 (two
+    roundings; ``inf`` beyond the float range)."""
+    if q == 0:
+        return 0.0
+    e = (q.numerator.bit_length() - q.denominator.bit_length()) // 2
+    m = float(q / Fraction(4) ** e)  # in [1/2, 4)
+    try:
+        return math.ldexp(math.sqrt(m), e)
+    except OverflowError:
+        return math.inf
+
+
+def _unsure_rows(X: np.ndarray, C: np.ndarray, labels: np.ndarray, md: np.ndarray) -> np.ndarray:
+    """Rows whose nearest centre the float64 squared distances may not
+    decide: ``md`` (to ``C[labels]``, the nearest in float64) beyond the
+    float range, or below ``d * 2**-968`` (terms below the normal range),
+    except rows equal to their centre (exact distance 0: the nearest, of
+    the lowest index)."""
+    with np.errstate(invalid="ignore"):
+        cand = ~np.isfinite(md) | (md < X.shape[1] * _SURE_D2)
+    zero = np.flatnonzero(cand & (md == 0))
+    if zero.size:
+        cand[zero[_at_centres(X, C, zero, labels[zero])]] = False
+    return np.flatnonzero(cand)
+
+
+def _nearest_exact(
+    X: np.ndarray,
+    C: np.ndarray,
+    labels: np.ndarray,
+    md: np.ndarray,
+    own: Callable[[int], int | None],
+) -> np.ndarray:
+    """Decide the rows of :func:`_unsure_rows` in exact arithmetic, in
+    place: ``labels[i]`` the nearest centre (``own(i)`` on an exact tie with
+    it, else the lowest index) and ``md[i]`` its squared distance (``inf``
+    beyond the float range).  Returns those rows."""
+    rows = _unsure_rows(X, C, labels, md)
+    if rows.size:
+        centres = _fractions(C)
+        for i in rows.tolist():
+            dist = _exact_sqdists(X[i], centres)
+            m = min(dist)
+            o = own(i)
+            j = o if o is not None and dist[o] == m else dist.index(m)
+            labels[i], md[i] = j, _to_float(dist[j])
+    return rows
 
 
 def _final_assignment(
@@ -537,24 +877,41 @@ def _final_assignment(
     centre is *strictly* nearer (then it takes predict()'s label).  On exact
     distance ties (e.g. duplicate points split across clusters with identical
     centres) predict() picks the lowest index; keeping the partition there is
-    what guarantees that no cluster is empty.  Returns (labels, the
+    what guarantees that no cluster is empty.  Rows whose float64 distances
+    overflow or fall below the normal range are decided in exact arithmetic
+    (:func:`_nearest_exact`), as in predict().  Returns (labels, the
     relabelled samples in increasing order, distance of every sample to its
     centre)."""
     Xa = _as_core_array(X)
     C = np.ascontiguousarray(centers, dtype=np.float64)
     labels, md = _assign(be, Xa, C, threads, rec=rec, phase="final assignment")
+    labels, md = np.array(labels, dtype=np.int32), np.array(md, dtype=np.float64)
     idx_pos = np.arange(len(labels)) if pos is None else np.flatnonzero(pos)
-    diff = idx_pos[labels[idx_pos] != partition]
-    moved = []
-    for b in range(0, len(diff), 4096):
-        sub = diff[b : b + 4096]
-        own = partition[np.searchsorted(idx_pos, sub)]
+
+    def own(i: int) -> int | None:
+        p = int(np.searchsorted(idx_pos, i))
+        return int(partition[p]) if p < len(idx_pos) and idx_pos[p] == i else None
+
+    sure = np.ones(len(labels), dtype=bool)
+    sure[_nearest_exact(Xa, C, labels, md, own)] = False
+    exact_moved = idx_pos[(labels[idx_pos] != partition) & ~sure[idx_pos]]
+    diff = idx_pos[(labels[idx_pos] != partition) & sure[idx_pos]]
+    moved = [exact_moved]
+    step = max(1, min(4096, 65536 // max(1, Xa.shape[1])))  # blocks of about 512 KiB of rows
+    for b in range(0, len(diff), step):
+        sub = diff[b : b + step]
+        own_ = partition[np.searchsorted(idx_pos, sub)]
         D = np.asarray(_dispatch.core.pairwise_sqdist(np.ascontiguousarray(Xa[sub]), C, threads))
-        d_own = D[np.arange(len(sub)), own]
+        d_own = D[np.arange(len(sub)), own_]
         keep = d_own <= md[sub]  # exact tie with the nearest centre
-        labels[sub[keep]] = own[keep]
+        # a tie below the float range: the nearest distance is exactly 0 (a
+        # sure row), so a tie needs the row to equal its own centre as well
+        low = np.flatnonzero(keep & ~(d_own >= Xa.shape[1] * _SURE_D2))
+        if low.size:
+            keep[low] = _at_centres(Xa, C, sub[low], own_[low])
+        labels[sub[keep]] = own_[keep]
         moved.append(sub[~keep])
-    return labels, np.concatenate(moved, dtype=np.int64) if moved else np.zeros(0, np.int64), md
+    return labels, np.sort(np.concatenate(moved, dtype=np.int64)), md
 
 
 #: Upper limit on exact-arithmetic resumption rounds per local search.
@@ -712,7 +1069,38 @@ def _local_search(
 
 def _exact_finish(s: _Search, res: BackendResult, budget: int) -> BackendResult:
     """Exact verification of ``res`` and, if allowed, exact resumption (see
-    :func:`_local_search`).  ``n_iter`` of the result includes resumptions."""
+    :func:`_local_search`), then the stopping rules for the final
+    certificate (:func:`_stop_rules`).  ``n_iter`` of the result includes
+    resumptions."""
+    res = _verify_and_resume(s, res, budget)
+    _stop_rules(s, res)
+    return res
+
+
+def _stop_rules(s: _Search, res: BackendResult) -> None:
+    """``converged`` and ``stop_reason`` by the documented stopping rules
+    (class Notes) for the exact certificate ``res.hartigan_stable``: the
+    engine applies them with its own classification, before undecided
+    points are settled exactly and before a search on ``X`` centred in place
+    is verified on the restored ``X``.  Plain Smartigan: ``converged`` is the
+    certificate; a ``max_iter`` stop at a verified fixed point is
+    ``"max_iter_at_fixed_point"`` (converged), and conversely.  Not for
+    Hartigan-Wong (the program's status) or a trivial partition (``k`` 1 or
+    ``n``).  ``info["converged"]`` / ``info["hartigan_stable"]`` follow."""
+    algo = s.params["algorithm"]
+    if algo != "hartigan-wong" and 1 < s.k < s.X.shape[0]:
+        stop = res.info.get("stop_reason")
+        if algo == "smartigan":
+            res.converged = bool(res.hartigan_stable)
+        elif stop in ("max_iter", "max_iter_at_fixed_point"):
+            res.converged = bool(res.hartigan_stable)
+            res.info["stop_reason"] = "max_iter_at_fixed_point" if res.converged else "max_iter"
+    res.info["converged"] = bool(res.converged)
+    res.info["hartigan_stable"] = bool(res.hartigan_stable)
+
+
+def _verify_and_resume(s: _Search, res: BackendResult, budget: int) -> BackendResult:
+    """The verification and resumption of :func:`_exact_finish`."""
     viol, ep = _certify(s, res)
     if not viol or not s.resume:
         return res
@@ -744,12 +1132,36 @@ def _exact_finish(s: _Search, res: BackendResult, budget: int) -> BackendResult:
     res.info = {**base, **res.info}
     res.info["n_polish"] = int(base.get("n_polish", 0)) + n_resumed
     res.info["n_iter"] = used
-    res.info["n_exact_rounds"] = rounds
-    res.info["n_exact_moves"] = n_moves
+    res.info["n_exact_rounds"] = int(base.get("n_exact_rounds", 0)) + rounds
+    res.info["n_exact_moves"] = int(base.get("n_exact_moves", 0)) + n_moves
     if viol:  # budget or round limit exhausted
         res.converged = False
         res.info["stop_reason"] = "max_iter"
     return res
+
+
+def _print_done(r: int, res: BackendResult) -> None:
+    print(
+        f"[hartigan] init {r}: done ({res.info.get('stop_reason')}), "
+        f"inertia={res.inertia:.6g}, n_iter={res.n_iter}"
+    )
+
+
+#: The fields of the search's own classification of its result (recomputed
+#: by :func:`_certify` when absent).
+_CLASSIFICATION = ("n_undecided", "undecided", "n_violations", "n_exact_checked")
+
+
+def _recertify(s: _Search, res: BackendResult) -> BackendResult:
+    """Verify ``res`` again on the rows of ``s`` and finish it there
+    (:func:`_exact_finish` within the rest of the ``max_iter`` budget).
+
+    For a search on ``X`` centred in place: restoring ``X`` changes values
+    by rounding, so the certificate of the centred rows need not hold for
+    the restored ``X`` that ``hartigan_stable_`` describes.  ``s`` holds the
+    restored rows themselves (no offset, ``shifted=False``)."""
+    res.info = {key: v for key, v in res.info.items() if key not in _CLASSIFICATION}
+    return _exact_finish(s, res, int(s.params["max_iter"]))
 
 
 #: The estimator parameters of the search itself (keyword arguments of _plan).
@@ -868,7 +1280,7 @@ def _resolve_n_init(n_init: int | str, init: Any, warn_name: str) -> int:
             "Explicit initial center position passed: performing only one init in "
             f"{warn_name} instead of n_init={int(n_init)}.",
             RuntimeWarning,
-            stacklevel=4,
+            stacklevel=_stacklevel(),
         )
         return 1
     return int(n_init)
@@ -895,6 +1307,201 @@ class _Returned:
     check: dict[str, Any] | None  # the check of relabelled labels (None: the search's)
 
 
+#: ``2**-1021``: see :func:`_tiny_terms_matter`.
+_TINY = 2.0**-1021
+
+
+def _tiny_terms_matter(total: Any, wsum: Any, n: Any, d: int) -> Any:
+    """Whether a float64 sum ``total`` of ``n`` rows' weighted squared
+    distances (``d`` features, weights summing to ``wsum``) can be off by
+    more than ``2**-54`` relative because terms fell below the normal range.
+    A squared difference below it is off by at most ``2**-1075``, as is a
+    product with a weight below it, so the error is at most ``(wsum + n) d
+    2**-1075``.  Elementwise for arrays."""
+    with np.errstate(under="ignore", over="ignore"):
+        return np.asarray(total) < (np.asarray(wsum) * _TINY + np.asarray(n) * _TINY) * d
+
+
+def _at_centres(X: np.ndarray, C: np.ndarray, rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
+    """Whether each row ``X[rows[i]]`` equals the centre ``C[cols[i]]``
+    exactly (their squared distance is exactly 0).  In blocks of about 64
+    KiB of rows: no copy of ``X``."""
+    out = np.zeros(len(rows), dtype=bool)
+    step = max(1, 8192 // max(1, X.shape[1]))
+    for b in range(0, len(rows), step):
+        out[b : b + step] = (X[rows[b : b + step]] == C[cols[b : b + step]]).all(axis=1)
+    return out
+
+
+def _moments(
+    X: np.ndarray, w: np.ndarray | None, labels: np.ndarray, k: int, threads: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Means and SSE of every cluster of a partition (every cluster
+    non-empty) in the coordinates of ``X``: :func:`partition_moments` of the
+    built-in core (compensated sums).  The weights of a cluster that sum to
+    less than 1/2 are scaled up first by the power of two that brings their
+    sum into [1/2, 1): exact, so the mean does not change and the SSE is
+    scaled back, and products of tiny weights and the data do not
+    underflow (no weight is scaled down) unless the data are near the
+    subnormal range (a product's absolute error up to ``2**-1075``).  A cluster is recomputed
+    (:func:`_moments_beyond`) if its mean or SSE is not finite (sums beyond
+    the float range), or if its SSE is small enough for terms below the
+    normal range to matter (:func:`_tiny_terms_matter`), unless every row
+    equals the mean (SSE exactly 0)."""
+    d = X.shape[1]
+    cnt = np.bincount(labels, minlength=k)
+    e = np.zeros(k, dtype=np.int32)
+    ws, S = w, cnt.astype(np.float64)
+    if w is not None:
+        S = np.bincount(labels, weights=w, minlength=k)
+        e = np.where((S > 0) & (S < 0.5), -np.frexp(S)[1], 0).astype(np.int32)
+        if e.any():
+            ws = np.ldexp(w, e[labels])
+            S = np.ldexp(S, e)
+    C, withinss = _dispatch.builtin_core.partition_moments(X, ws, labels, k, threads)
+    C, withinss = np.array(C, dtype=np.float64), np.array(withinss, dtype=np.float64)
+    finite = np.isfinite(C).all(axis=1) & np.isfinite(withinss)
+    tiny = finite & _tiny_terms_matter(withinss, S, cnt, d)
+    if tiny.any():  # an SSE of exactly 0 is exact if every row equals the mean
+        zero = tiny & (withinss == 0)
+        rows = np.flatnonzero(zero[labels])
+        if rows.size:
+            off = np.bincount(
+                labels[rows], weights=~_at_centres(X, C, rows, labels[rows]), minlength=k
+            )
+            tiny &= ~zero | (off > 0)
+    if e.any():
+        with np.errstate(under="ignore"):
+            withinss = np.ldexp(withinss, -e)
+    for j in np.flatnonzero(~finite | tiny):
+        m = labels == j
+        C[j], withinss[j] = _moments_beyond(X[m], None if w is None else w[m], threads)
+    return C, withinss
+
+
+def _moments_beyond(X: np.ndarray, w: np.ndarray | None, threads: int) -> tuple[np.ndarray, float]:
+    """Mean and SSE of the rows ``X`` (one cluster) whose float64 moments
+    are not reliable (sums beyond the float range, or terms below the normal
+    range that matter).  With weights: the weights scaled by the power of
+    two that brings the largest into [1/2, 1), if that is exact (every
+    scaled positive weight stays normal: the mean does not change, the SSE
+    is scaled back) and the result finite with no terms below the normal
+    range that matter; otherwise, and without weights, in rational
+    arithmetic (:func:`hartigan._exact.exact_moments`: correctly rounded;
+    its SSE is ``inf`` only if the exact value is beyond the float
+    range)."""
+    if w is not None:
+        ws, e = _unit_scaled(w)
+        if ws[w > 0].min() >= _NORMAL_MIN:
+            zero = np.zeros(X.shape[0], dtype=np.int32)
+            c, ss = _dispatch.builtin_core.partition_moments(X, ws, zero, 1, threads)
+            c, ss = np.array(c, dtype=np.float64)[0], float(np.asarray(ss)[0])
+            if (
+                np.isfinite(c).all()
+                and math.isfinite(ss)
+                and not _tiny_terms_matter(ss, ws.sum(), X.shape[0], X.shape[1])
+            ):
+                with np.errstate(over="ignore"):
+                    ss = float(np.ldexp(ss, e))
+                if math.isfinite(ss):
+                    return c, ss
+    from ._exact import exact_moments
+
+    return exact_moments(X, w)
+
+
+def _own_sqdist(X: np.ndarray, C: np.ndarray, labels: np.ndarray, threads: int) -> np.ndarray:
+    """float64 squared distance of every row of ``X`` to its centre
+    ``C[labels]``, in blocks of about 512 KiB of rows: 0 for the rows equal
+    to their centre, the others against their own centre only (no matrix of
+    rows by centres)."""
+    Xa = _as_core_array(X)
+    out = np.zeros(len(Xa))
+    step = max(1, min(4096, 65536 // max(1, Xa.shape[1])))
+    for b in range(0, len(Xa), step):
+        Xb, lb = Xa[b : b + step], labels[b : b + step]
+        off = np.flatnonzero((Xb != C[lb]).any(axis=1))
+        if not off.size:
+            continue
+        off = off[np.argsort(lb[off], kind="stable")]
+        for g in np.split(off, np.flatnonzero(np.diff(lb[off])) + 1):
+            j = int(lb[g[0]])
+            D = _dispatch.core.pairwise_sqdist(np.ascontiguousarray(Xb[g]), C[j : j + 1], threads)
+            out[b + g] = np.asarray(D)[:, 0]
+    return out
+
+
+def _weighted_total(
+    X: np.ndarray,
+    C: np.ndarray,
+    md: np.ndarray,
+    w: np.ndarray | None,
+    labels: np.ndarray,
+    nearest: bool,
+) -> float:
+    """``sum_i w_i md_i`` over the rows with positive weight (``w`` ``None``:
+    unit weights), ``md_i`` the float64 squared distance of row ``i`` of
+    ``X`` to its centre ``C[labels[i]]``.  Terms beyond the float range, and,
+    if the total is small enough for them to matter
+    (:func:`_tiny_terms_matter`), terms below the normal range (except rows
+    equal to their centre) are recomputed in rational arithmetic: the
+    squared distance to ``C[labels[i]]``, or, ``nearest``, to the nearest
+    centre.  The total is then rounded once (``inf`` only if the exact total
+    is beyond the float range).  No copy of ``X``."""
+    n, d = X.shape
+    pos = None if w is None or (w > 0).all() else w > 0  # a zero weight times inf is nan
+    if w is None:
+        total = float(md.sum())
+    else:
+        total = float(np.dot(w, md) if pos is None else np.dot(w[pos], md[pos]))
+    wsum = float(n)
+    if w is not None:
+        with np.errstate(over="ignore"):
+            wsum = float(w.sum())
+    if math.isfinite(total) and not _tiny_terms_matter(total, wsum, n, d):
+        return total
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        terms = md.copy() if w is None else w * md
+    if pos is not None:
+        terms[~pos] = 0.0
+    cache: dict[int, list[Fraction]] = {}  # the centres needed, when needed
+
+    def centre(j: int) -> list[Fraction]:
+        if j not in cache:
+            cache[j] = _fractions(C[j : j + 1])[0]
+        return cache[j]
+
+    def exact_total(redo: np.ndarray) -> Fraction:
+        out = sum(map(Fraction, terms[~redo].tolist()), Fraction(0))
+        for i in np.flatnonzero(redo):
+            x = [Fraction(v) for v in X[i].tolist()]
+            cs = [centre(j) for j in range(len(C))] if nearest else [centre(int(labels[i]))]
+            d2 = min(sum((a - b) ** 2 for a, b in zip(x, c, strict=True)) for c in cs)
+            out += d2 if w is None else d2 * Fraction(float(w[i]))
+        return out
+
+    redo = ~np.isfinite(terms)  # none if the total is finite
+    exact = Fraction(total) if math.isfinite(total) else exact_total(redo)
+    try:
+        approx = float(exact)
+    except OverflowError:
+        return math.inf
+    if _tiny_terms_matter(approx, wsum, n, d):
+        with np.errstate(under="ignore"):
+            tiny = ~redo & ((md < d * _TINY) | (terms < _TINY))
+        if pos is not None:
+            tiny &= pos
+        zero = np.flatnonzero(tiny & (md == 0))
+        if zero.size:
+            tiny[zero[_at_centres(X, C, zero, labels[zero])]] = False
+        if tiny.any():
+            exact = exact_total(redo | tiny)
+    try:
+        return float(exact)
+    except OverflowError:
+        return math.inf
+
+
 def _returned(
     X: np.ndarray,
     Xp: np.ndarray,
@@ -914,8 +1521,8 @@ def _returned(
     """The returned labels and moments, computed from the original ``X``.
 
     ``cluster_centers_`` are the means of the algorithm's partition
-    (compensated sums of the original rows, :func:`partition_moments` of the
-    built-in core); ``inertia_`` is the SSE of ``labels_`` about them.
+    (compensated sums of the original rows, :func:`_moments`); ``inertia_``
+    is the SSE of ``labels_`` about them.
     ``engine_moments`` (the R / 1979 presets): the engine's centres and SSE
     as they are, bit for bit those of the reproduced program.
     ``labels_`` is the partition, except after a stop at a point that is not
@@ -925,7 +1532,8 @@ def _returned(
     kept as is).  A verified fixed point is Lloyd-stable, so it already
     agrees with ``predict(X)`` up to rounding-level ties between
     (near-)identical centres, where the partition is kept.  Zero-weight
-    samples get their nearest centre, as ``predict``.  ``stable``: the
+    samples get their nearest centre, as ``predict``, and add nothing to
+    ``inertia_``.  ``stable``: the
     search's certificate, or, if the final assignment changed labels, the
     exact verification of the returned labels (:func:`_stable_check` of the
     search's ``rows``, the relabelled samples first; its record is
@@ -937,24 +1545,27 @@ def _returned(
         C, withinss, inertia = best.centers, None, best.inertia
     else:
         with rec.time("moments"):
-            C, withinss = _dispatch.builtin_core.partition_moments(Xp, ww, partition, k, threads)
-        try:
-            inertia = math.fsum(withinss)
-        except OverflowError:  # finite terms, an overflowing sum
-            inertia = math.inf
+            C, withinss = _moments(Xp, ww, partition, k, threads)
+            try:
+                inertia = math.fsum(withinss)
+            except OverflowError:  # finite terms, an overflowing sum
+                inertia = math.inf
+            if inertia < k * _NORMAL_MIN * 2:  # each cluster's SSE rounded near the
+                # subnormal range: the total from the exact terms, rounded once
+                C64 = np.ascontiguousarray(C, dtype=np.float64)
+                md_own = _own_sqdist(Xp, C64, partition, threads)
+                inertia = _weighted_total(Xp, C64, md_own, ww, partition, nearest=False)
     stable = bool(best.hartigan_stable)
     centers = np.asarray(C).astype(X.dtype, copy=False)
     C = np.ascontiguousarray(centers, dtype=np.float64)  # predict()'s centres
     n_relabelled = 0
     check = None
-    if own_partition:
-        labels = partition
-    elif not stable:
+    if not own_partition and not stable:
         with rec.time("final assignment"):
             labels, moved, md = _final_assignment(X, C, partition, pos, threads, be, rec)
         n_relabelled = int(moved.size)
-        if n_relabelled:
-            inertia = float(md.sum() if w is None else np.dot(w, md))
+        if n_relabelled:  # the SSE of the returned labels (positive weights)
+            inertia = _weighted_total(X, C, md, w, labels, nearest=False)
             lp = labels if pos is None else labels[pos]
             with rec.time("exact check"):
                 if np.bincount(lp, minlength=k).all():
@@ -971,15 +1582,17 @@ def _returned(
         labels = np.empty(X.shape[0], dtype=np.int32)
         labels[pos] = partition
         with rec.time("final assignment"):
-            labels[~pos] = _assign(
-                be, _as_core_array(X[~pos]), C, threads, rec=rec, phase="final assignment"
-            )[0]
+            Xz = _as_core_array(X[~pos])
+            lz, mdz = _assign(be, Xz, C, threads, rec=rec, phase="final assignment")
+            lz, mdz = np.array(lz, dtype=np.int32), np.array(mdz, dtype=np.float64)
+            _nearest_exact(Xz, C, lz, mdz, lambda i: None)  # as predict()
+            labels[~pos] = lz
     if not math.isfinite(inertia):
         warnings.warn(
             "inertia_ overflows the float64 range (inf): distances this large are not "
             "representable; rescale the data",
             RuntimeWarning,
-            stacklevel=4,
+            stacklevel=_stacklevel(),
         )
     return _Returned(labels, centers, float(inertia), withinss, n_relabelled, stable, check)
 
@@ -1138,16 +1751,18 @@ def _fit(
     k = int(n_clusters)
     algo = algorithm
     w = _validate_weights(sample_weight, n)
-    weighted = w is not None and not np.all(w == 1.0)
     pos = _positive_samples(w, n, k)
     n_pos = n if pos is None else int(pos.sum())
+    # zero weights remove samples: the weights of the others decide the mode
+    wp = w if pos is None or w is None else w[pos]
+    weighted = wp is not None and not np.all(wp == 1.0)
     if algo not in ALGORITHMS:
         raise ValueError(f"algorithm must be one of {ALGORITHMS}; got {algorithm!r}")
     hw = algo in _hw.PRESETS
     if hw and weighted:
         raise ValueError(
-            f"algorithm={algo!r} (Hartigan-Wong) does not support non-uniform sample weights; "
-            "use 'sequential'."
+            f"algorithm={algo!r} (Hartigan-Wong) does not support non-uniform sample weights "
+            "(weights 0 and 1 are accepted: zero weights remove samples); use 'sequential'."
         )
     if relocate and algo not in _FIXED_POINT:
         raise ValueError(
@@ -1172,16 +1787,26 @@ def _fit(
             warnings.warn(
                 _hw.risk_message(who, risks, X if pos is None else X[pos]),
                 UserWarning,
-                stacklevel=3,
+                stacklevel=_stacklevel(),
             )
     n_init_r = 1 if init_labels is not None else _resolve_n_init(n_init, init, _warn_name)
     root = root_sequence(random_state)
 
     Xp = X if pos is None else np.ascontiguousarray(X[pos])  # positive-weight rows
+    # explicit / callable init: the centres of each restart (original coordinates), taken
+    # before centring when X is centred in place (all restarts), else when used
+    explicit = init_labels is None and not isinstance(init, str)
+    in_place = _centres_in_place(Xp, params["shifted"], copy_x or pos is not None)
+    starts: dict[int, tuple[np.ndarray, float]] = {}
+    if explicit and not callable(init):  # an array: one copy for every restart
+        starts = dict.fromkeys(range(n_init_r), _initial_centres(init, Xp, k, root, 0))
+    elif explicit and in_place:
+        starts = {r: _initial_centres(init, Xp, k, root, r) for r in range(n_init_r)}
     fit_phases = _Phases()  # of the whole fit (fit_info_["phases"]: + the selected restart's)
     with fit_phases.time("centring") if params["shifted"] else contextlib.nullcontext():
-        Xs, mu, X_mean, restore = _centre(X, params["shifted"], copy_x, threads)
-    in_place = restore and pos is None  # Xp is X, centred during the search
+        # with zero weights the positive rows (a copy) are centred: X is never modified
+        Xs, mu, X_mean, in_place = _centre(Xp, params["shifted"], copy_x or pos is not None,
+                                           threads)  # fmt: skip
     restarts: list[dict[str, Any]] = []
     foreign = algo in _FOREIGN_SEMANTICS
     own_partition = foreign or hw_config is not None or init_labels is not None
@@ -1189,6 +1814,7 @@ def _fit(
     pending: list[tuple[int, BackendResult, int, _Phases]] = []
     best: tuple[_Returned, BackendResult, int, _Phases] | None = None
     failure = _ClassifyFailure()  # the backend's hartigan_classify failed (warned once)
+    r_k1 = cfg is not None and cfg.errors == "r" and k == 1  # R's result for one cluster
 
     def compare_pending() -> None:
         """Keep the restart with the lowest returned inertia (the first on
@@ -1196,6 +1822,8 @@ def _fit(
         original coordinates (R's own value for the R / 1979 presets)."""
         nonlocal best
         for r, res, refilled, rec in pending:
+            if r_k1:  # X is in the original coordinates here
+                _hw.r_k1_result(res, Xp)
             o = _returned(X, Xp, w, ww, pos, res, k, own_partition, threads, be, rows, foreign,
                           rec, failure)  # fmt: skip
             restarts[r]["inertia"] = o.inertia
@@ -1204,13 +1832,13 @@ def _fit(
         pending.clear()
 
     try:
-        Xw = Xs if pos is None else np.ascontiguousarray(Xs[pos])  # engine rows
+        Xw = Xs  # engine rows: the positive-weight rows, centred
         # the search's rows verify relabelled labels (restored in place: X itself)
         rows = (Xp, None, False) if in_place else (Xw, mu, bool(params["shifted"]))
         ww = None
         if weighted:
-            assert w is not None
-            ww = np.ascontiguousarray(w if pos is None else w[pos])
+            assert wp is not None
+            ww = np.ascontiguousarray(wp)
         with fit_phases.time("backend selection"):
             be, choice = choose_backend(
                 backend,
@@ -1229,7 +1857,7 @@ def _fit(
         )  # fmt: skip
         opts = _resolved(algo, params, n_init_r, threads, be, n_pos, k)
         if _log.isEnabledFor(logging.DEBUG):
-            seed = {"entropy": root.entropy, "spawn_key": tuple(root.spawn_key)}
+            seed = _seed_record(root)
             _log.debug(
                 "%s(algorithm=%r): resolved options %s, random_state %s", _warn_name, algo,
                 opts, seed, extra={"resolved_options": opts},
@@ -1251,30 +1879,45 @@ def _fit(
         for r in range(n_init_r):
             streams = Streams(root, r)
             rec = _Phases()
+            start = init
+            if explicit:
+                start, seconds = starts.pop(r, None) or _initial_centres(init, Xp, k, root, r)
+                rec.add("init", "cpu", seconds, calls=0)  # the callable's time
             with rec.time("init"):
                 if init_labels is not None:
                     labels0, centers0, n_refilled = init_labels.copy(), None, 0
                 else:
                     labels0, centers0, n_refilled = _init_labels(
-                        Xw, ww, k, init, streams, threads, X_mean, Xp, mu,
+                        Xw, ww, k, start, streams, threads, X_mean, mu,
                         hartigan_wong=hw, be=be, rec=rec,
                     )  # fmt: skip
             s = dataclasses.replace(
                 search_ctx, streams=streams, callback=_progress(r) if verbose else None, phases=rec
             )
             res = _local_search(s, labels0, centers0 if hw else None, bool(relocate))
-            if verbose:
-                print(
-                    f"[hartigan] init {r}: done ({res.info.get('stop_reason')}), "
-                    f"inertia={res.inertia:.6g}, n_iter={res.n_iter}"
-                )
+            if verbose and not in_place:  # else after the verification on the restored X
+                _print_done(r, res)
             restarts.append({"inertia": None, "n_iter": int(res.n_iter)})  # see compare_pending
             pending.append((r, res, n_refilled, rec))
-            if not restore:  # else X is centred in place until the loop ends
+            if not in_place:  # else X is centred in place until the loop ends
                 compare_pending()
     finally:
-        if restore:
+        if in_place:
             X += X_mean
+    if in_place:  # the certificates are of the centred X: verify on the restored X
+        restored = dataclasses.replace(
+            search_ctx, X=X, mu=None, exact_X=X, shifted=False, params=dict(params, shifted=False)
+        )
+        for i, (r, res, refilled, rec) in enumerate(pending):
+            s = dataclasses.replace(
+                restored, streams=Streams(root, r), callback=_progress(r) if verbose else None,
+                phases=rec,
+            )  # fmt: skip
+            res = _recertify(s, res)
+            if verbose:
+                _print_done(r, res)
+            restarts[r]["n_iter"] = int(res.n_iter)
+            pending[i] = (r, res, refilled, rec)
     compare_pending()
     assert best is not None
     out, best, best_refilled, best_phases = best
@@ -1282,18 +1925,16 @@ def _fit(
     max_iter = params["max_iter"]
     r_msg = None
     if cfg is not None:
-        if cfg.errors == "r" and k == 1:
-            _hw.r_k1_info(best.info)  # R runs MacQueen for k = 1
         r_msg = _hw.runtime_warning(best.info, max_iter, int(params["qtran_cap"]))
     if r_msg is not None:
-        warnings.warn(r_msg, ConvergenceWarning, stacklevel=3)
+        warnings.warn(r_msg, ConvergenceWarning, stacklevel=_stacklevel())
     elif not best.converged and algo != "smartigan":
         warnings.warn(
             f"{_warn_name} ({algo}) did not converge: stopped because of "
             f"'{best.info.get('stop_reason')}' after {best.n_iter} iterations. Consider "
             "increasing max_iter.",
             ConvergenceWarning,
-            stacklevel=3,
+            stacklevel=_stacklevel(),
         )
     info = dict(best.info)
     for key in ("n_init", "n_threads", "order", "engine", "hogwild_engine", "finish", "variant"):
@@ -1309,7 +1950,7 @@ def _fit(
 
         info["tot_withinss"] = float(long_double_sum(np.ascontiguousarray(out.withinss)))
     info["restarts"] = restarts
-    info["random_state"] = {"entropy": root.entropy, "spawn_key": tuple(root.spawn_key)}
+    info["random_state"] = _seed_record(root)
     for key in ("center", "tie_tol", "max_iter", "patience", "batch_size"):
         info[key] = opts[key]
     info["backend_choice"] = choice
@@ -1332,6 +1973,16 @@ def _fit(
         backend=be.name,
         info=info,
     )
+
+
+def _seed_record(root: np.random.SeedSequence) -> dict[str, Any]:
+    """``fit_info_["random_state"]``: the root seed, such that
+    ``numpy.random.SeedSequence(**record)`` gives the same streams."""
+    return {
+        "entropy": root.entropy,
+        "spawn_key": tuple(root.spawn_key),
+        "pool_size": int(root.pool_size),
+    }
 
 
 def _search_check(info: dict[str, Any]) -> dict[str, Any]:
@@ -1577,9 +2228,13 @@ shape (n_clusters, n_features), default="k-means++"
         Initialisation. ``"k-means++"`` is greedy k-means++ (``2 + log k`` local
         trials), ``"random"`` picks ``n_clusters`` samples,
         ``"random_partition"`` assigns samples to a balanced random partition.
-        A callable is called as ``init(X, n_clusters, random_state)`` (a
-        ``RandomState`` from the restart's init stream) and must return
-        centers.  Clusters left empty by the initial centres (e.g. duplicate
+        A callable is called as ``init(X, n_clusters, random_state)`` (``X``:
+        the samples with positive weight in their original coordinates; a
+        ``RandomState`` from the restart's init stream), once per restart
+        when the restart starts (all before the centring if ``X`` is centred
+        in place, see ``copy_x``), and must return centers.  Explicit centres
+        are copied first, so a view of ``X`` also works with
+        ``copy_x=False``.  Clusters left empty by the initial centres (e.g. duplicate
         rows chosen as seeds, duplicate explicit centres) are refilled
         deterministically: each empty cluster receives the point with the
         largest weighted squared distance to its centre from the cluster
@@ -1663,21 +2318,36 @@ shape (n_clusters, n_features), default="k-means++"
         ``order``, ``engine``, ``hogwild_engine``, ``finish``, ``variant``,
         ``center``, ``tie_tol``, ``patience``, ``batch_size``) and the root
         seed; silent unless the application configures logging.
-    random_state : int, RandomState instance or None, default=None
-        The only source of randomness.  It seeds a
+    random_state : int, RandomState instance, SeedSequence, Generator or None, \
+default=None
+        The only source of randomness.  It gives a root
         ``numpy.random.SeedSequence`` whose independent child streams serve
         each restart and purpose (init, visiting orders, hogwild batches,
         Smartigan, relocation, refill), so changing one option (e.g.
         ``order``) never changes the draws of another (e.g. the initial
-        centres), and results never depend on ``n_threads``.
+        centres), and results never depend on ``n_threads``.  An int, a
+        ``RandomState`` or ``None`` (NumPy's global ``RandomState``) gives
+        128 bits of entropy as in scikit-learn (a ``RandomState`` is
+        advanced), a ``Generator`` likewise (it is advanced); a
+        ``SeedSequence`` is the root itself.  ``fit_info_["random_state"]``
+        records the root (``entropy``, ``spawn_key``, ``pool_size``):
+        ``numpy.random.SeedSequence(**fit_info_["random_state"])`` replays
+        the fit.
     copy_x : bool, default=True
         With centring, float64 data are centred in a copy (as much memory
-        again as ``X``).  ``copy_x=False`` (and ``X`` writeable) centres
-        ``X`` in place during the fit, with a ``UserWarning``, and restores
+        again as ``X``).  ``copy_x=False`` (``X`` writeable, no zero
+        weights) centres ``X`` in place during the fit, with a
+        ``UserWarning``, and restores
         it afterwards: the restored values can differ from the original ones
         by rounding (``(x - m) + m``), and values merged by the centring
         (see ``center``) stay merged.  The returned moments and
-        ``hartigan_stable_`` are then computed from the restored ``X``.
+        ``hartigan_stable_`` are then computed from the restored ``X``:
+        each restart's result is verified again on it (one more
+        classification pass) and, for the algorithms that promise a fixed
+        point, an improving transfer found there is applied and the exact
+        search resumed, within ``max_iter``; this extra pass costs time.  A
+        callable ``init`` is then called for every restart before the
+        centring (``n_init`` arrays of initial centres held at once).
         float32 data are never copied or modified (the centring is applied
         on the fly in float64), nor is uncentred data.
     n_threads : int or None, default=None
@@ -1726,10 +2396,12 @@ shape (n_clusters, n_features), default="k-means++"
         ``hartigan_stable_`` are always computed from the original ``X``.
         A ``UserWarning`` says when centring merges distinct values of a
         column (values far below the column mean, e.g. 0, 1, 2, 3 next to
-        1e20).  ``"auto"``: centring, except for ``"hartigan-wong-r"`` and
-        ``"hartigan-wong-1979"`` (raw coordinates, as R and the published
-        program), where
-        ``center=True`` is an error (``"hartigan-wong"`` centres).
+        1e20).  A column holding a value with ``|x| >= 2**1022``, where
+        ``x - mean`` could overflow, is not centred (a ``RuntimeWarning``
+        asks to rescale the data).  ``"auto"``: centring, except for
+        ``"hartigan-wong-r"`` and ``"hartigan-wong-1979"`` (raw coordinates,
+        as R and the published program), where ``center=True`` is an error
+        (``"hartigan-wong"`` centres).
     engine : {"auto", "batched", "pointwise"}, default="auto"
         Expert option: the engine of the exact sequential search (algorithm
         ``"sequential"`` and every exact polish phase).  ``"batched"``
@@ -1792,7 +2464,9 @@ shape (n_clusters, n_features), default="k-means++"
     cluster_centers_ : ndarray of shape (n_clusters, n_features)
         Means of the algorithm's final partition, computed from the original
         ``X`` (compensated float64 sums), in the dtype of the training data
-        (float64 for integer input).  ``hartigan-wong-r`` /
+        (float64 for integer input): for float32 data, the float64 means
+        rounded to float32.  :meth:`predict`, :meth:`transform` and
+        :meth:`score` use these centres as stored.  ``hartigan-wong-r`` /
         ``hartigan-wong-1979``: the reproduced program's centres, bit for bit.
     labels_ : ndarray of shape (n_samples,), dtype int32
         Cluster of every training sample.  At a verified Hartigan fixed
@@ -1800,7 +2474,9 @@ shape (n_clusters, n_features), default="k-means++"
         is Lloyd-stable, so ``labels_ == predict(X)`` except for samples at a
         rounding-level tie between (near-)identical centres (e.g. duplicate
         points split across clusters), where the partition is kept so that
-        no cluster is empty.  After a stop at a non-fixed point (``max_iter``,
+        no cluster is empty, and, for float32 data, samples that the rounding
+        of ``cluster_centers_`` to float32 brings nearer to another centre
+        (see Notes).  After a stop at a non-fixed point (``max_iter``,
         ``tol``, plain Smartigan) scikit-learn's final assignment step is
         applied with :meth:`predict`'s kernel: every sample whose centre is
         not the nearest one moves to the nearest
@@ -1812,7 +2488,12 @@ shape (n_clusters, n_features), default="k-means++"
         ``predict(X)`` when the run did not converge.
     inertia_ : float
         Weighted sum of squared distances of the samples to their centre
-        ``cluster_centers_[labels_]`` (original ``X``, float64);
+        (original ``X``, float64 arithmetic), the centres being the float64
+        means of the partition: ``cluster_centers_`` for float64 data, the
+        means before their rounding to float32 for float32 data (then the
+        SSE about ``cluster_centers_``, e.g. ``-score(X)``, can be larger;
+        see Notes).  After a final assignment step that relabelled samples:
+        about ``cluster_centers_`` as stored (:meth:`predict`'s distances).
         ``hartigan-wong-r`` / ``hartigan-wong-1979``: the program's own SSE.
     n_iter_ : int
         Iterations used (all phases and relocation rounds of the selected
@@ -1827,7 +2508,9 @@ shape (n_clusters, n_features), default="k-means++"
         lowers the SSE of that partition, decided *exactly* (rigorous
         floating-point classification, with the undecided rounding-level
         cases settled in rational arithmetic on the original ``X``;
-        ``fit_info_["n_exact_checked"]``).  Implies Lloyd stability.  This is
+        ``fit_info_["n_exact_checked"]``; for the limit with values smaller
+        than about 1e-150 see :func:`hartigan_violations`).  Implies Lloyd
+        stability.  This is
         the search's own certificate (``fit_info_["search_stable"]``) unless
         the final assignment step changed labels; then ``labels_`` is
         verified separately (in chunks, stopping at the first violation:
@@ -1890,14 +2573,29 @@ shape (n_clusters, n_features), default="k-means++"
     Notes
     -----
     Precision: all distances, sums, decisions and the inertia are computed in
-    float64, also for float32 input; float32 data are used as stored (no
-    float64 copy: the centring offset is applied on the fly), and give a
+    float64, also for float32 input; float32 data are used as stored by the
+    engines (the centring offset is applied on the fly; the steps that copy
+    rows to float64 are listed under :meth:`fit`), and give a
     bit-identical partition of the positive-weight samples to the same
     values in float64.  Samples labelled
     with :meth:`predict`'s kernel (zero weights; the final assignment step
     after a stop at a non-fixed point) use the returned centres, which have
     the input dtype, so ``labels_ == predict(X)`` holds but those labels can
     differ between float32 and float64 input.
+
+    Which centres each value uses: the partition (``labels_``,
+    ``hartigan_stable_``) is decided for the exact means, ``inertia_`` is
+    the SSE about the float64 means, and ``cluster_centers_`` holds those
+    means in the input dtype, which :meth:`predict`, :meth:`transform` and
+    :meth:`score` use (in float64 arithmetic).  For float64 data these are
+    the same centres.  For float32 data the rounding of the centres to
+    float32 can separate them: one cluster on the float32 values
+    ``[2**24, 2**24 + 2]`` has ``inertia_ == 2`` (mean ``2**24 + 1``), while
+    the exported centre ``2**24`` gives an SSE of 4 (``-score(X)``); and at
+    a verified fixed point a sample can be strictly nearer to another
+    exported centre than to its own, so ``predict(X)`` can differ from
+    ``labels_``.  Fitting ``X.astype(np.float64)`` avoids both (the same
+    partition, float64 centres).
 
     Stopping rules (``fit_info_["stop_reason"]``, and ``converged_``):
 
@@ -1965,7 +2663,11 @@ shape (n_clusters, n_features), default="k-means++"
         order: Literal["index", "permutation", "reshuffle"] | None = None,
         relocate: bool = False,
         verbose: int = 0,
-        random_state: int | np.random.RandomState | None = None,
+        random_state: int
+        | np.random.RandomState
+        | np.random.SeedSequence
+        | np.random.Generator
+        | None = None,
         copy_x: bool = True,
         n_threads: int | None = None,
         batch_fraction: float = 0.75,
@@ -2046,25 +2748,36 @@ shape (n_clusters, n_features), default="k-means++"
             )
         }
         if self.algorithm in _hw.PRESETS:
-            reason = "hartigan-wong supports unit sample weights only."
+            reason = "hartigan-wong accepts sample weights 0 and 1 only."
             xfail["check_sample_weights_list"] = reason
             xfail["check_sample_weights_not_overwritten"] = reason
         return {"preserves_dtype": [np.float64, np.float32], "_xfail_checks": xfail}
 
     # -- API --------------------------------------------------------------------
+    @_underflow_ignored
     def fit(self, X: Any, y: Any = None, sample_weight: Any = None) -> HartiganKMeans:
         """Compute the clustering.
 
         Parameters
         ----------
         X : array-like of shape (n_samples, n_features)
-            Training data.  float32 data are used as stored (no float64
-            copy); all arithmetic is float64.  Integer / boolean input is
+            Training data.  float32 data are used as stored by the
+            engines (no float64 copy of ``X``); some steps copy rows to
+            float64: the relocation step (``relocate=True``: the rows of
+            the clusters it examines, up to all the rows of one cluster at
+            once) and rare steps
+            (the exact check of samples that floating point cannot decide;
+            centres, k-means++ and the refill of empty clusters at the
+            limits of the float range).  All arithmetic is float64.  Integer / boolean input is
             converted to float64.  Sparse input is not supported.
         y : Ignored
         sample_weight : array-like of shape (n_samples,) or None
-            Non-negative weights. Zero-weight samples do not influence the
-            clustering and are labelled by their nearest center.
+            Non-negative weights.  Samples with zero weight are removed from
+            the fit (the other samples get the labels, centres and inertia
+            of fitting them alone with ``copy_x=True``; ``copy_x=False``
+            centres ``X`` in place, which can change values by rounding) and
+            are labelled by their nearest center.
+            The ``"hartigan-wong*"`` algorithms accept weights 0 and 1 only.
         """
         _check_common_params(self)
         X = self._validate(X, reset=True)
@@ -2118,42 +2831,68 @@ shape (n_clusters, n_features), default="k-means++"
     def _centers64(self) -> np.ndarray:
         return np.ascontiguousarray(self.cluster_centers_, dtype=np.float64)
 
+    @_underflow_ignored
     def predict(self, X: Any) -> np.ndarray:
         """Index of the nearest cluster center for each sample (lowest index on
-        exact ties).  Computed on the CPU (the compiled core), whatever the
-        backend of the fit."""
+        exact ties), with ``cluster_centers_`` as stored (input dtype;
+        float64 distances, exact arithmetic where squared distances overflow
+        or fall below the float range).  Computed on the CPU (the compiled
+        core), whatever the backend of the fit."""
         check_is_fitted(self)
         X = _as_core_array(self._validate(X, reset=False))
-        labels, _, _ = _dispatch.core.assign_nearest(
-            X, self._centers64(), _threads.resolve(self.n_threads), False
-        )
-        return np.asarray(labels, dtype=np.int32)
+        C = self._centers64()
+        labels, md, _ = _dispatch.core.assign_nearest(X, C, _threads.resolve(self.n_threads), False)
+        labels, md = np.array(labels, dtype=np.int32), np.array(md, dtype=np.float64)
+        _nearest_exact(X, C, labels, md, lambda i: None)  # distances beyond the float range
+        return labels
 
+    @_underflow_ignored
     def transform(self, X: Any) -> np.ndarray:
         """Euclidean distances to the cluster centers, shape (n_samples,
-        n_clusters).  Computed on the CPU (the compiled core), whatever the
-        backend of the fit."""
+        n_clusters) (where squared distances overflow or fall below the
+        float range: the square root of the exact squared distance).
+        Computed on the CPU (the compiled core), whatever the backend of the
+        fit."""
         check_is_fitted(self)
         X = _as_core_array(self._validate(X, reset=False))
-        D = _dispatch.core.pairwise_sqdist(X, self._centers64(), _threads.resolve(self.n_threads))
-        return np.sqrt(np.asarray(D)).astype(X.dtype, copy=False)
+        C = self._centers64()
+        d2 = np.asarray(_dispatch.core.pairwise_sqdist(X, C, _threads.resolve(self.n_threads)))
+        small = X.shape[1] * _SURE_D2
+        with np.errstate(invalid="ignore"):
+            unsure = ~np.isfinite(d2) | (d2 < small)
+        out = np.sqrt(d2)
+        if unsure.any():  # beyond or below the float range: exact, then rounded
+            ii, jj = np.nonzero(unsure)
+            zero = np.flatnonzero(d2[ii, jj] == 0)
+            keep = np.ones(len(ii), dtype=bool)
+            keep[zero[_at_centres(X, C, ii[zero], jj[zero])]] = False  # exactly 0
+            centres: dict[int, list[Fraction]] = {}  # the centres needed, when needed
+            for i, j in zip(ii[keep].tolist(), jj[keep].tolist(), strict=True):
+                if j not in centres:
+                    centres[j] = _fractions(C[j : j + 1])[0]
+                xf = [Fraction(v) for v in np.asarray(X[i], dtype=np.float64).tolist()]
+                q = sum(((a - b) ** 2 for a, b in zip(xf, centres[j], strict=True)), Fraction(0))
+                out[i, j] = _sqrt_fraction(q)
+        return out.astype(X.dtype, copy=False)
 
     def fit_transform(self, X: Any, y: Any = None, sample_weight: Any = None) -> np.ndarray:
         """Fit and return the distances to the cluster centers."""
         return self.fit(X, sample_weight=sample_weight).transform(X)
 
+    @_underflow_ignored
     def score(self, X: Any, y: Any = None, sample_weight: Any = None) -> float:
-        """Opposite of the (weighted) SSE of ``X`` w.r.t. the nearest centers.
-        Computed on the CPU (the compiled core), whatever the backend of the
-        fit."""
+        """Opposite of the (weighted) SSE of ``X`` w.r.t. the nearest centers
+        of ``cluster_centers_`` as stored (input dtype; float64 arithmetic;
+        samples with zero weight add nothing): for float32 training data it
+        can differ from ``-inertia_`` on the training data (see the class
+        Notes).  Computed on the CPU (the compiled core), whatever the
+        backend of the fit."""
         check_is_fitted(self)
         X = _as_core_array(self._validate(X, reset=False))
         w = _validate_weights(sample_weight, X.shape[0])
-        _, md, _ = _dispatch.core.assign_nearest(
-            X, self._centers64(), _threads.resolve(self.n_threads), False
-        )
-        md = np.asarray(md)
-        return -float(md.sum() if w is None else np.dot(w, md))
+        C = self._centers64()
+        lab, md, _ = _dispatch.core.assign_nearest(X, C, _threads.resolve(self.n_threads), False)
+        return -_weighted_total(X, C, np.asarray(md), w, np.asarray(lab), nearest=True)
 
 
 # ---------------------------------------------------------------------------
@@ -2186,6 +2925,7 @@ def hartigan_kmeans(
     return out
 
 
+@_underflow_ignored
 def kmeans_plusplus(
     X: Any,
     n_clusters: int,
@@ -2199,6 +2939,16 @@ def kmeans_plusplus(
 
     Returns ``(centers, indices)`` like :func:`sklearn.cluster.kmeans_plusplus`.
     Draws come from the ``init`` stream of restart 0 of ``random_state``.
+    Samples with zero weight are left out (the seeding of the others, the
+    indices into ``X``).  Where the potentials (weight times squared
+    distance) or their sum would leave the float range, weights and data
+    are rescaled by powers of two first (ordinary inputs draw as without).
+    One scale serves the whole draw and keeps the coordinates finite, so in
+    extreme cases a positive potential still counts as zero and a location
+    can be seeded twice: weights or coordinates spread very widely (e.g.
+    weights ``2**700`` beside ``2**-700``, or coordinates ``1e-10`` beside
+    ``1e308``), or squared distances, or weights times squared distances,
+    below the float range.
     """
     X = _as_core_array(check_array(X, dtype=_DTYPES, order="C"))
     n = X.shape[0]
@@ -2218,12 +2968,17 @@ def kmeans_plusplus(
     ):
         raise ValueError(f"n_local_trials must be a positive integer; got {n_local_trials!r}")
     key = Streams(root_sequence(random_state), 0).key("init")
-    centers, idx = _dispatch.core.kmeans_plusplus(
+    rows = None
+    if w is not None and not w.min() > 0:  # zero weights: seed on the other samples
+        rows = np.flatnonzero(w > 0)
+        X, w = np.ascontiguousarray(X[rows]), w[rows]
+    centers, idx = _kmeans_pp(
         X, w, int(n_clusters), key, int(n_local_trials), _threads.resolve(n_threads)
     )
-    return np.asarray(centers).astype(X.dtype, copy=False), np.asarray(idx)
+    return centers.astype(X.dtype, copy=False), idx if rows is None else rows[idx]
 
 
+@_underflow_ignored
 def hartigan_violations(
     X: Any,
     labels: Any,
@@ -2240,7 +2995,10 @@ def hartigan_violations(
     ones) with values in ``0..n_samples-1``; the clusters are
     ``0..labels.max()`` and all must be non-empty.
 
-    The answer is exact in both modes.  ``exact=False`` (default): the
+    The answer is exact in both modes (limit: with differences between
+    coordinates, or weights times coordinates, smaller than about 1e-150 but
+    not zero, it can in rare cases be wrong; rescale such data by a power of
+    two).  ``exact=False`` (default): the
     compiled classification with a rigorous rounding-error bound (DESIGN.md
     §3.1) decides almost every sample; samples whose gain is within the bound of
     zero are decided in exact rational arithmetic.  ``exact=True``: the
@@ -2262,6 +3020,7 @@ def hartigan_violations(
         return ExactPartition(X, lab, k, w).violations()
     threads = _threads.resolve(n_threads)
     mu = _column_mean(X, threads, _dispatch.builtin_core)
+    mu = np.where(_column_ranges(X)[1], 0.0, mu)  # as in a fit: x - mean could overflow
     rows = (X, mu, True) if X.dtype == np.float32 else (np.ascontiguousarray(X - mu), None, True)
     return _violations(rows, X, lab, k, w, threads)
 

@@ -12,17 +12,6 @@ license: MIT
 keywords: [k-means, clustering, Hartigan, Hartigan-Wong, Hogwild Hartigan, scikit-learn]
 # doi: added once Zenodo archives the first release
 references:
-  - type: article
-    title: "Hogwild Hartigan k-means Clustering"
-    authors:
-      - {family-names: Pfeffer, given-names: Adar}
-      - {family-names: Silva-Sánchez, given-names: David}
-      - {family-names: Chen, given-names: Ziling}
-      - {family-names: Lederman, given-names: Roy R.}
-    year: 2026
-    url: "https://arxiv.org/abs/2612.24756"
-    identifiers: [{type: other, value: "arXiv:2612.24756"}]
-    repository-code: "https://github.com/AdarPfeffer/hogwild-hartigan-k-means-clustering"
   - type: conference-paper
     title: "The Catastrophic Failure of the k-Means Algorithm in High Dimensions, and How Hartigan's Algorithm Avoids It"
     authors:
@@ -37,3 +26,14 @@ references:
     url: "https://arxiv.org/abs/2602.09936"
     identifiers: [{type: other, value: "arXiv:2602.09936"}]
     repository-code: "https://github.com/lederman-group/Catastrophic_Failure_KMeans"
+  - type: article
+    title: "Hogwild Hartigan k-means Clustering"
+    authors:
+      - {family-names: Pfeffer, given-names: Adar}
+      - {family-names: Silva-Sánchez, given-names: David}
+      - {family-names: Chen, given-names: Ziling}
+      - {family-names: Lederman, given-names: Roy R.}
+    year: 2026
+    url: "https://arxiv.org/abs/2612.24756"
+    identifiers: [{type: other, value: "arXiv:2612.24756"}]
+    repository-code: "https://github.com/AdarPfeffer/hogwild-hartigan-k-means-clustering"

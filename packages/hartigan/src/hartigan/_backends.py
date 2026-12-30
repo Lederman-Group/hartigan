@@ -50,6 +50,8 @@ Optional members do not change :data:`BACKEND_INTERFACE`.
 from __future__ import annotations
 
 import contextlib
+import os
+import sys
 import threading
 import warnings
 from dataclasses import dataclass, field
@@ -69,6 +71,28 @@ __all__ = [
     "list_backends",
     "register_backend",
 ]
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
+
+#: Code that only passes a call on to the package: scikit-learn's wrapper of
+#: ``transform`` and ``fit_transform`` (``set_output``).
+_PASS_THROUGH = (os.sep + os.path.join("sklearn", "utils", "_set_output.py"),)
+
+
+def _stacklevel() -> int:
+    """``stacklevel`` for :func:`warnings.warn` in the function that calls
+    this one: the first frame outside the package (the caller's code), however
+    many of the package's frames, and of code that only passes the call on,
+    lie between."""
+    frame = sys._getframe(1)
+    level = 1
+    while frame.f_back is not None and (
+        frame.f_code.co_filename.startswith(_PACKAGE_DIR)
+        or frame.f_code.co_filename.endswith(_PASS_THROUGH)
+    ):
+        frame = frame.f_back
+        level += 1
+    return level
 
 
 #: Version of the backend interface: the :class:`Backend` protocol, the
@@ -266,12 +290,15 @@ def _load_entry_points() -> None:
                 register_backend(factory())
             except Exception as exc:  # depends on third-party code
                 _load_errors[ep.name] = f"{type(exc).__name__}: {exc}"
-                warnings.warn(f"could not load hartigan backend {ep.name!r}: {exc}", stacklevel=2)
+                warnings.warn(
+                    f"could not load hartigan backend {ep.name!r}: {exc}", stacklevel=_stacklevel()
+                )
 
 
 def _ensure_cpu() -> None:
-    if "cpu" not in _registry:
-        register_backend(CPUBackend())
+    with _lock:  # check and register at once: concurrent first calls register it once
+        if "cpu" not in _registry:
+            register_backend(CPUBackend())
 
 
 def list_backends() -> list[str]:
@@ -305,7 +332,7 @@ def _mismatch(be: Any) -> str | None:
 
 def select_backend(name: str, **problem: Any) -> Backend:
     """Resolve ``"auto"`` or a backend name for a concrete problem."""
-    return _choose(name, problem, stacklevel=5)[0]
+    return _choose(name, problem)[0]
 
 
 def choose_backend(name: str, **problem: Any) -> tuple[Backend, dict[str, Any]]:
@@ -318,7 +345,7 @@ def choose_backend(name: str, **problem: Any) -> tuple[Backend, dict[str, Any]]:
     answers, ``None`` when not asked or without ``prefers``, and a ``note``:
     the backend's ``explain_preference`` or why it was skipped), then the
     entry points that failed to load; empty for a backend named."""
-    return _choose(name, problem, stacklevel=5)
+    return _choose(name, problem)
 
 
 def _note(be: Any, entry: dict[str, Any], problem: dict[str, Any]) -> str:
@@ -337,7 +364,7 @@ def _note(be: Any, entry: dict[str, Any], problem: dict[str, Any]) -> str:
     return "accepts this problem"
 
 
-def _choose(name: str, problem: dict[str, Any], stacklevel: int) -> tuple[Backend, dict[str, Any]]:
+def _choose(name: str, problem: dict[str, Any]) -> tuple[Backend, dict[str, Any]]:
     _ensure_cpu()
     _load_entry_points()
     if name != "auto":
@@ -365,7 +392,7 @@ def _choose(name: str, problem: dict[str, Any], stacklevel: int) -> tuple[Backen
             continue
         why = _mismatch(be)
         if why:
-            warnings.warn(why + "; it is skipped", RuntimeWarning, stacklevel=stacklevel)
+            warnings.warn(why + "; it is skipped", RuntimeWarning, stacklevel=_stacklevel())
             entry["note"] = "skipped: " + why
             continue
         entry["supports"] = bool(be.supports(**problem))

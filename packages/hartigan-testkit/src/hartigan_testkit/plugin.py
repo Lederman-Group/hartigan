@@ -141,9 +141,15 @@ def pytest_cmdline_main(config: pytest.Config) -> int | None:
 
 def selected_adapters(config: pytest.Config) -> list[Adapter]:
     st = config.stash[_KEY]
+    if "selection_error" in st:  # not retried (e.g. an adapter's import)
+        raise st["selection_error"]
     if "selected" not in st:
         spec = config.getoption("--hk-impl") or os.environ.get("HK_IMPL") or None
-        st["selected"] = select_adapters(spec)
+        try:
+            st["selected"] = select_adapters(spec)
+        except Exception as exc:
+            st["selection_error"] = exc
+            raise
     return st["selected"]
 
 
@@ -202,80 +208,125 @@ def _hk_availability(request: pytest.FixtureRequest) -> None:
             pytest.skip(f"[hk-skip {a.id} unavailable] {why}")
 
 
-def _adapter_of(item_or_report: Any) -> str | None:
-    """The adapter id inside the parameter part of a node id (longest match;
-    ids may contain brackets and commas)."""
-    last = getattr(item_or_report, "nodeid", "").split("::")[-1]
-    if "[" not in last:
-        return None
-    params = last[last.index("[") + 1 : -1]
-    best = None
-    for aid in discover_adapters():
-        if aid in params and (best is None or len(aid) > len(best)):
-            best = aid
-    return best
+def _adapter_ids(item: pytest.Item) -> list[str]:
+    """The adapters a test runs, each once: its ``hk_adapter`` parameter
+    and both members of its ``hk_adapter_pair`` parameter (none for other
+    tests)."""
+    cs = getattr(item, "callspec", None)
+    if cs is None:
+        return []
+    ids = []
+    if cs.params.get("hk_adapter") is not None:
+        ids.append(cs.params["hk_adapter"].id)
+    if cs.params.get("hk_adapter_pair") is not None:
+        ids.extend(a.id for a in cs.params["hk_adapter_pair"])
+    return list(dict.fromkeys(ids))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: Any) -> Any:
+    outcome = yield
+    # carried by the report (pytest-xdist sends it to the controller)
+    outcome.get_result().hk_adapters = _adapter_ids(item)
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
-    if report.when != "call" and not (report.when == "setup" and report.outcome != "passed"):
+    """Counts a test's call outcome, a skip (or xfail) in its setup, and an
+    error in its setup or teardown as ``error`` (as pytest's summary: a test
+    whose teardown fails also counts its call outcome)."""
+    error = report.when in ("setup", "teardown") and report.failed
+    if not (report.when == "call" or error or (report.when == "setup" and report.skipped)):
         return
     cfg = _CONFIG
     if cfg is None or _KEY not in cfg.stash:
         return
     st = cfg.stash[_KEY]
-    aid = _adapter_of(report)
-    if aid is None:
+    aids = getattr(report, "hk_adapters", None)
+    if not aids:
         return
-    outcome = report.outcome
+    outcome = "error" if error else report.outcome
     if hasattr(report, "wasxfail"):
         outcome = "xfailed" if report.skipped else "xpassed"
     mod = report.nodeid.split("::")[0].rsplit("/", 1)[-1]
-    st["outcomes"][aid][(mod, outcome)] += 1
+    for aid in aids:  # a pair test counts for both of its adapters
+        st["outcomes"][aid][(mod, outcome)] += 1
     if report.skipped and isinstance(report.longrepr, tuple):
         msg = str(report.longrepr[2])
         msg = msg.removeprefix("Skipped: ")
         m = _SKIP_RE.search(msg)
-        if m:
-            st["skips"][m.group("adapter")][f"{m.group('kind')}: {m.group('what')}"] += 1
+        if m:  # "-": not about one adapter (e.g. the profile): the test's adapters;
+            named = m.group("adapter")  # "a~b": both adapters of a pair
+            for aid in aids if named == "-" else named.split("~"):
+                st["skips"][aid][f"{m.group('kind')}: {m.group('what')}"] += 1
         else:
-            st["skips"][aid][msg[:100]] += 1
+            for aid in aids:
+                st["skips"][aid][msg[:100]] += 1
 
 
 def pytest_terminal_summary(terminalreporter: Any, exitstatus: int, config: pytest.Config) -> None:
     st = config.stash.get(_KEY, None)
-    if not st or not st["outcomes"]:
+    if st is None:
         return
-    tr = terminalreporter
-    tr.section("hartigan-testkit summary")
-    for aid in sorted(st["outcomes"]):
-        tot: Counter = Counter()
-        for (_, oc), n in st["outcomes"][aid].items():
-            tot[oc] += n
-        tr.write_line(f"{aid}: " + ", ".join(f"{n} {oc}" for oc, n in sorted(tot.items())))
-    if any(st["skips"].values()):
-        tr.write_line("")
-        tr.write_line("skips by adapter (capability / reason: count):")
-        for aid in sorted(st["skips"]):
-            for why, n in st["skips"][aid].most_common():
-                tr.write_line(f"  {aid}: {why}: {n}")
+    if st["outcomes"]:
+        tr = terminalreporter
+        tr.section("hartigan-testkit summary")
+        for aid in sorted(st["outcomes"]):
+            tot: Counter = Counter()
+            for (_, oc), n in st["outcomes"][aid].items():
+                tot[oc] += n
+            tr.write_line(f"{aid}: " + ", ".join(f"{n} {oc}" for oc, n in sorted(tot.items())))
+        if any(st["skips"].values()):
+            tr.write_line("")
+            tr.write_line("skips by adapter (capability / reason: count):")
+            for aid in sorted(st["skips"]):
+                for why, n in st["skips"][aid].most_common():
+                    tr.write_line(f"  {aid}: {why}: {n}")
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """``--hk-report``: written for every run (also one without adapter
+    results, or without the terminal plugin), by the controller only under
+    pytest-xdist."""
+    config = session.config
+    st = config.stash.get(_KEY, None)
     path = config.getoption("--hk-report")
-    if path:
-        data = {
-            "outcomes": {
-                a: {f"{m}:{o}": n for (m, o), n in c.items()} for a, c in st["outcomes"].items()
-            },
-            "skips": {a: dict(c) for a, c in st["skips"].items()},
-            "adapters": {
-                a.id: {
-                    "package": a.package,
-                    "algorithm": a.algorithm,
-                    "versions": _safe_versions(a),
-                }
-                for a in selected_adapters(config)
-            },
-        }
-        with open(path, "w") as fh:
-            json.dump(data, fh, indent=1, sort_keys=True)
+    if st is not None and path and not hasattr(config, "workerinput"):
+        _write_report(path, config, st)
+
+
+def _write_report(path: str, config: pytest.Config, st: dict) -> None:
+    """The ``--hk-report`` JSON: outcome and skip counts by adapter, and the
+    package, algorithm and versions of every selected or counted adapter
+    (a pair test also counts for a peer that was not selected).  A failed
+    adapter selection is recorded under ``error``; the run reports it."""
+    error = None
+    try:
+        adapters = {a.id: a for a in selected_adapters(config)}
+    except Exception as exc:
+        adapters, error = {}, f"adapter selection failed: {exc}"
+    if any(aid not in adapters for aid in st["outcomes"]):
+        reg = discover_adapters()
+        for aid in st["outcomes"]:
+            if aid not in adapters and aid in reg:
+                adapters[aid] = reg[aid]
+    data = {
+        "outcomes": {
+            a: {f"{m}:{o}": n for (m, o), n in c.items()} for a, c in st["outcomes"].items()
+        },
+        "skips": {a: dict(c) for a, c in st["skips"].items()},
+        "adapters": {
+            aid: {
+                "package": a.package,
+                "algorithm": a.algorithm,
+                "versions": _safe_versions(a),
+            }
+            for aid, a in adapters.items()
+        },
+    }
+    if error is not None:
+        data["error"] = error
+    with open(path, "w") as fh:
+        json.dump(data, fh, indent=1, sort_keys=True)
 
 
 def _safe_versions(a: Adapter) -> dict[str, str]:

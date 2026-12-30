@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
+from hartigan_wong import kmeans_hw
 from hartigan_wong._rules import (
     LIVE_SETS,
     R_K_RANGE,
@@ -311,7 +312,7 @@ def check_wrapper(errors: str, n: int, k: int, init_centers: np.ndarray | None) 
     if errors == "r":
         if init_centers is not None and len(np.unique(init_centers, axis=0)) < k:
             raise ValueError(R_NOT_DISTINCT)
-        if k >= n:
+        if k >= n and k > 1:  # k = 1 (MacQueen in R) also accepts a single row
             raise ValueError(R_K_RANGE)
     elif errors == "1979" and not 1 < k < n:
         raise ValueError(
@@ -320,8 +321,21 @@ def check_wrapper(errors: str, n: int, k: int, init_centers: np.ndarray | None) 
         )
 
 
-def r_k1_info(info: dict[str, Any]) -> None:
-    """R runs MacQueen's algorithm for k = 1 (one cluster, ``iter = 1``, no
-    Hartigan-Wong fault code: ``ifault`` is NULL)."""
-    info["ifault"] = None
-    info["iter"] = 1
+def r_k1_result(res: Any, X: np.ndarray) -> None:
+    """R's result for k = 1, in place of the search's in ``res`` (a
+    ``BackendResult``): R runs MacQueen's algorithm there (one cluster,
+    ``iter = 1``, no Hartigan-Wong fault code: ``ifault`` is NULL).  The
+    centre, ``withinss`` and ``tot.withinss`` (R's sums, bit for bit) are
+    computed by the one-cluster path of :func:`hartigan_wong.kmeans_hw`.
+    ``X``: the rows in the original coordinates."""
+    r = kmeans_hw(X, X[:1], 1, flavour="r")  # k = 1 uses neither the centre nor iter_max
+    tot = float(r.tot_withinss)
+    res.centers = np.asarray(r.centers, dtype=np.float64)
+    res.inertia = tot
+    res.info.update(
+        ifault=r.ifault,
+        iter=int(r.iter),
+        withinss=[float(v) for v in r.withinss],
+        tot_withinss=tot,
+        inertia=tot,
+    )

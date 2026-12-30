@@ -28,8 +28,9 @@ centroids from correctly rounded sums (``math.fsum``) and a rigorous bound on
 the rounding error of every computed cost (derivation in DESIGN.md, "Exact
 verification"); only samples with a pair whose computed gain is within that
 bound of zero are decided exactly (exact integer sums of the clusters
-involved are computed on demand).  Exact ties (gain exactly 0) are not
-violations.
+involved are computed on demand).  A weight factor below the normal range
+(tiny or subnormal weights) has no relative error bound: its pairs are
+decided exactly too.  Exact ties (gain exactly 0) are not violations.
 
 This code shares no tolerance model or arithmetic with the compiled engines;
 it decides ``hartigan_stable_`` for the points the engine's own rigorous
@@ -45,10 +46,11 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["ExactPartition", "check_labels", "exact_violations"]
+__all__ = ["ExactPartition", "check_labels", "exact_moments", "exact_violations"]
 
 _U = 2.0**-53  # unit roundoff of binary64
 _TINY = 2.0**-1074  # smallest subnormal
+_NORMAL = 2.0**-1022  # smallest normal: below it no relative error bound holds
 
 _shift = np.frompyfunc(lambda a, s: a << s, 2, 1)
 
@@ -68,10 +70,20 @@ def check_labels(labels: Any, n: int, k: int | None = None) -> np.ndarray:
 
 def _min_exponent(A: np.ndarray) -> int:
     """Exponent ``e`` such that every element of ``A`` is an integer multiple
-    of ``2**e``."""
-    m, e = np.frexp(A)
-    nz = m != 0
-    return int(e[nz].min()) - 53 if nz.any() else 0
+    of ``2**e``.  In blocks of rows (a small fraction of ``A`` at a time)."""
+    A = np.asarray(A)
+    if A.size == 0:
+        return 0
+    flat = A.reshape(len(A), -1) if A.ndim > 1 else A.reshape(-1, 1)
+    step = max(1, 8192 // max(1, flat.shape[1]))
+    lo = None
+    for b in range(0, len(flat), step):
+        m, e = np.frexp(flat[b : b + step])
+        nz = m != 0
+        if nz.any():
+            v = int(e[nz].min())
+            lo = v if lo is None else min(lo, v)
+    return lo - 53 if lo is not None else 0
 
 
 def _to_int(A: np.ndarray, e0: int) -> np.ndarray:
@@ -130,16 +142,21 @@ class ExactPartition:
     def _float_sums(self, m: np.ndarray) -> tuple[float, np.ndarray, np.ndarray | None] | None:
         """Weight, centroid and (weighted) the bound ``A`` of the products'
         rounding of members ``m`` from correctly rounded sums, or None if a
-        value is beyond the float range."""
+        value is beyond the float range.  In blocks of columns (about 64Ki
+        values at a time, not a copy of the members' rows)."""
+        d = self.d
+        S = np.empty(d)
+        A = np.empty(d) if self.weighted else None
+        step = max(1, 65536 // len(m))
         try:
             with np.errstate(over="ignore", invalid="ignore"):
-                if self.weighted:
-                    P = self.X[m] * self.w[m, None]  # products rounded: error <= u sum |P|
-                    W = math.fsum(self.w[m])
-                    A = np.abs(P).sum(axis=0) * (1 + (len(m) + 2) * _U)
-                else:
-                    P, W, A = self.X[m], float(len(m)), None
-                S = np.array([math.fsum(P[:, q]) for q in range(self.d)])
+                for q0 in range(0, d, step):
+                    P = self.X[m, q0 : q0 + step]
+                    if A is not None:
+                        P = P * self.w[m, None]  # products rounded: error <= u sum |P|
+                        A[q0 : q0 + step] = np.abs(P).sum(axis=0) * (1 + (len(m) + 2) * _U)
+                    S[q0 : q0 + step] = [math.fsum(P[:, q]) for q in range(P.shape[1])]
+                W = math.fsum(self.w[m]) if self.weighted else float(len(m))
                 c = S / W
         except (OverflowError, ValueError):  # fsum: an intermediate overflow (or inf - inf)
             return None
@@ -192,16 +209,17 @@ class ExactPartition:
             m = self._members(j)
             if m.size == 0:
                 st = (0, np.zeros(self.d, dtype=object))
-            else:
-                Xq = _to_int(self.X[m], self.ex)
+            else:  # in blocks of rows: a block of Python ints at a time, the same sums
                 om = [self._om[i] for i in m]
-                if all(v == 1 for v in om) and self.ew == 0:
-                    S = Xq.sum(axis=0)
-                    Om = len(m)
-                else:
-                    S = (Xq * np.array(om, dtype=object)[:, None]).sum(axis=0)
-                    Om = sum(om)
-                st = (int(Om), S)
+                unit = all(v == 1 for v in om) and self.ew == 0
+                S = np.zeros(self.d, dtype=object)
+                step = max(1, 4096 // max(1, self.d))
+                for b in range(0, len(m), step):
+                    Xq = _to_int(self.X[m[b : b + step]], self.ex)
+                    if not unit:
+                        Xq = Xq * np.array(om[b : b + step], dtype=object)[:, None]
+                    S = S + Xq.sum(axis=0)
+                st = (len(m) if unit else int(sum(om)), S)
             self._exact[j] = st
         return st
 
@@ -248,10 +266,15 @@ class ExactPartition:
         self._float_stats(b)
 
     # -- float filter ----------------------------------------------------------
-    def _filter(self, idx: np.ndarray, chunk: int = 2048) -> tuple[np.ndarray, list[np.ndarray]]:
+    def _filter(
+        self, idx: np.ndarray, chunk: int | None = None
+    ) -> tuple[np.ndarray, list[np.ndarray]]:
         """Codes for samples ``idx`` (0: certainly no improving transfer, 1:
         certainly one, 2: undecided) and, per undecided sample, the candidate
-        clusters the filter could not exclude."""
+        clusters the filter could not exclude.  In chunks of rows (default:
+        up to 2048, about 512 KiB of rows; the codes do not depend on it)."""
+        if chunk is None:
+            chunk = max(1, min(2048, 65536 // max(1, self.d)))
         out = np.zeros(len(idx), dtype=np.uint8)
         open_c: list[np.ndarray] = []
         d, k = self.d, self.k
@@ -279,11 +302,15 @@ class ExactPartition:
                 unsure = ~pinned & ~(remW > 4 * _U * Wa)  # removal factor not bounded
                 ok = ~(pinned | unsure)
                 fa = w * (Wa / np.where(ok, remW, 1.0))
+                unsure |= ok & ~(fa >= _NORMAL)  # subnormal or zero: no relative bound
                 rfa = 8 * _U + 4 * _U * Wa / np.where(ok, remW, 1.0)
                 Wb = self.Wf[None, :]
-                fb = w[:, None] * (Wb / (Wb + w[:, None]))
+                rb = Wb / (Wb + w[:, None])
+                fb = w[:, None] * rb
                 cost = fb * Dh
                 ecost = 2.0 * (fb * (errD + 8 * _U * Dh)) + 2.0 * _TINY
+                # a subnormal or zero ratio or factor: no relative bound, undecided
+                ecost[~((rb >= _NORMAL) & (fb >= _NORMAL))] = np.inf
                 da = Dh[rows, lab]
                 ea = errD[rows, lab]
                 stay = fa * da
@@ -293,8 +320,12 @@ class ExactPartition:
                 ecost[:, empty] = 0.0
                 cost[rows, lab] = np.inf
                 ecost[rows, lab] = 0.0
-                imp = cost + ecost < (stay - estay)[:, None]
-                maybe = ~(cost - ecost >= (stay + estay)[:, None])  # NaN -> maybe
+                # a bound that overflowed (inf) decides nothing: an infinite
+                # lower bound on the stay or the cost is not a bound
+                lo_stay = (stay - estay)[:, None]
+                lo_cost = cost - ecost
+                imp = (cost + ecost < lo_stay) & (lo_stay < np.inf)
+                maybe = ~((lo_cost >= (stay + estay)[:, None]) & (lo_cost < np.inf))  # NaN -> maybe
                 maybe[rows, lab] = False
             sure_imp = imp.any(axis=1)
             code = np.where(sure_imp, 1, np.where(maybe.any(axis=1), 2, 0)).astype(np.uint8)
@@ -327,6 +358,38 @@ class ExactPartition:
                 cache[key] = v
             out[p] = v
         return out
+
+
+def exact_moments(X: Any, sample_weight: Any = None) -> tuple[np.ndarray, float]:
+    """Mean and SSE of the rows ``X`` (finite; optional non-negative weights
+    with a positive total) in exact rational arithmetic: the correctly
+    rounded mean ``c`` and the correctly rounded ``sum w ||x - c||^2`` about
+    it (``inf`` beyond the float range)."""
+    X = np.asarray(X, dtype=np.float64)
+    if X.ndim != 2 or X.shape[0] == 0 or not np.all(np.isfinite(X)):
+        raise ValueError("X must be a non-empty finite 2-d array")
+    if sample_weight is None:
+        ew, om = 0, np.ones(X.shape[0], dtype=object)
+    else:
+        w = np.asarray(sample_weight, dtype=np.float64)
+        if w.shape != (X.shape[0],) or not np.all(np.isfinite(w)) or np.any(w < 0):
+            raise ValueError("sample_weight must be finite, non-negative, one per row of X")
+        ew = _min_exponent(w)
+        om = _to_int(w, ew)
+    total = int(om.sum())
+    if total <= 0:
+        raise ValueError("the total weight must be positive")
+    ex = _min_exponent(X)
+    S = (_to_int(X, ex) * om[:, None]).sum(axis=0)  # sum w x = S 2^(ex + ew)
+    c = np.array([_ratio_to_float(int(v), total, ex) for v in S])  # a mean of finite values
+    e = min(ex, _min_exponent(c))
+    D = _to_int(X, e) - _to_int(c[None, :], e)  # x - c = D 2^e, exactly
+    sq = int(((D * D).sum(axis=1) * om).sum())  # sum w ||x - c||^2 = sq 2^(2e + ew)
+    try:
+        sse = _ratio_to_float(sq, 1, 2 * e + ew)
+    except OverflowError:
+        sse = math.inf
+    return c, sse
 
 
 def exact_violations(

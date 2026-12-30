@@ -18,7 +18,7 @@ from . import checks, datasets
 from .adapter import ORDERS, Adapter, Capabilities, FitResult, Unsupported, validate_result
 from .registry import ENTRY_POINT_GROUP, discover_adapters, get_adapter, select_adapters
 
-__version__ = "0.1.0a1"
+__version__ = "0.1.0a2"
 
 __all__ = [
     "ENTRY_POINT_GROUP",
